@@ -1,0 +1,6 @@
+{
+  "name": "SuaraKampus",
+  "description": "Sistem aspirasi dan pelaporan kampus terpadu dengan analitik real-time, peta kampus interaktif, simulator dampak SLA, disposisi petugas, dan AI Co-Pilot.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

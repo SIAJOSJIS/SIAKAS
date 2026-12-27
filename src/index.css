@@ -1,0 +1,166 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root,
+[data-theme="champagne"] {
+  --sk-bg: #111827;
+  --sk-sidebar: #161f30;
+  --sk-surface: #1b2538;
+  --sk-surface-elevated: #222e45;
+  --sk-border: rgba(226, 232, 240, 0.11);
+  --sk-border-strong: rgba(223, 193, 123, 0.32);
+  --sk-text: #f1f5f9;
+  --sk-text-muted: #94a3b8;
+  --sk-text-subtle: #64748b;
+  --sk-accent: #dfc17b;
+  --sk-accent-hover: #e8cf95;
+  --sk-accent-ink: #111827;
+  --sk-accent-soft: rgba(223, 193, 123, 0.14);
+  --sk-emerald: #34d399;
+  --sk-emerald-soft: rgba(52, 211, 153, 0.14);
+  --sk-rose: #fb7185;
+  --sk-rose-soft: rgba(251, 113, 133, 0.14);
+  --sk-chart-muted: #cbd5e1;
+  --sk-grid: rgba(148, 163, 184, 0.14);
+}
+
+[data-theme="abyss"] {
+  --sk-bg: #080d18;
+  --sk-sidebar: #0c1322;
+  --sk-surface: #111a2e;
+  --sk-surface-elevated: #17233b;
+  --sk-border: rgba(148, 163, 184, 0.13);
+  --sk-border-strong: rgba(96, 165, 250, 0.36);
+  --sk-text: #e2e8f0;
+  --sk-text-muted: #94a3b8;
+  --sk-text-subtle: #64748b;
+  --sk-accent: #60a5fa;
+  --sk-accent-hover: #93c5fd;
+  --sk-accent-ink: #080d18;
+  --sk-accent-soft: rgba(96, 165, 250, 0.14);
+  --sk-emerald: #34d399;
+  --sk-emerald-soft: rgba(52, 211, 153, 0.14);
+  --sk-rose: #fb7185;
+  --sk-rose-soft: rgba(251, 113, 133, 0.14);
+  --sk-chart-muted: #94a3b8;
+  --sk-grid: rgba(148, 163, 184, 0.12);
+}
+
+[data-theme="light"] {
+  --sk-bg: #f4f5f7;
+  --sk-sidebar: #ffffff;
+  --sk-surface: #ffffff;
+  --sk-surface-elevated: #f8fafc;
+  --sk-border: rgba(15, 23, 42, 0.1);
+  --sk-border-strong: rgba(161, 122, 42, 0.35);
+  --sk-text: #0f172a;
+  --sk-text-muted: #475569;
+  --sk-text-subtle: #64748b;
+  --sk-accent: #a67c2e;
+  --sk-accent-hover: #8f6823;
+  --sk-accent-ink: #ffffff;
+  --sk-accent-soft: rgba(166, 124, 46, 0.12);
+  --sk-emerald: #059669;
+  --sk-emerald-soft: rgba(5, 150, 105, 0.1);
+  --sk-rose: #e11d48;
+  --sk-rose-soft: rgba(225, 29, 72, 0.1);
+  --sk-chart-muted: #94a3b8;
+  --sk-grid: rgba(15, 23, 42, 0.08);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background-color: var(--sk-bg);
+  color: var(--sk-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.sk-card {
+  background-color: var(--sk-surface);
+  border: 1px solid var(--sk-border);
+  border-radius: 0.875rem;
+}
+
+.sk-card-elevated {
+  background-color: var(--sk-surface-elevated);
+  border: 1px solid var(--sk-border);
+  border-radius: 0.75rem;
+}
+
+.sk-input {
+  background-color: var(--sk-bg);
+  border: 1px solid var(--sk-border);
+  color: var(--sk-text);
+  border-radius: 0.625rem;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.sk-input:focus {
+  outline: none;
+  border-color: var(--sk-accent);
+  box-shadow: 0 0 0 2px var(--sk-accent-soft);
+}
+
+.sk-btn-primary {
+  background-color: var(--sk-accent);
+  color: var(--sk-accent-ink);
+  border: 1px solid transparent;
+  transition: background-color 160ms ease, transform 160ms ease, opacity 160ms ease;
+}
+
+.sk-btn-primary:hover {
+  background-color: var(--sk-accent-hover);
+}
+
+.sk-btn-secondary {
+  background-color: var(--sk-surface-elevated);
+  color: var(--sk-text);
+  border: 1px solid var(--sk-border);
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.sk-btn-secondary:hover {
+  border-color: var(--sk-border-strong);
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.45);
+}
+
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}
