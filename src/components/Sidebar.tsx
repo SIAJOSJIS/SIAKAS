@@ -18,7 +18,6 @@ interface SidebarProps {
   isOpenMobile: boolean;
   onCloseMobile: () => void;
   isCollapsed: boolean;
-  cloudConnected: boolean;
   ticketCount: number;
 }
 
@@ -46,7 +45,6 @@ export function Sidebar({
   isOpenMobile,
   onCloseMobile,
   isCollapsed,
-  cloudConnected,
   ticketCount,
 }: SidebarProps) {
   const handleNav = (id: NavView) => {
@@ -181,19 +179,17 @@ export function Sidebar({
 
             <div className="px-1 space-y-1">
               <div className="text-xs" style={{ color: 'var(--sk-text-subtle)' }}>
-                {cloudConnected ? 'Penyimpanan Cloud Aktif' : 'Penyimpanan Lokal Siap'}
+                Penyimpanan Lokal Aktif
               </div>
               <div
                 className="inline-flex items-center gap-1.5 text-xs font-medium"
-                style={{ color: cloudConnected ? 'var(--sk-emerald)' : 'var(--sk-accent)' }}
+                style={{ color: 'var(--sk-accent)' }}
               >
                 <span
                   className="w-1.5 h-1.5 rounded-full shrink-0"
-                  style={{
-                    backgroundColor: cloudConnected ? 'var(--sk-emerald)' : 'var(--sk-accent)',
-                  }}
+                  style={{ backgroundColor: 'var(--sk-accent)' }}
                 />
-                <span>{cloudConnected ? 'Cloud Sync: Terhubung' : 'Mode Lokal · Pratinjau'}</span>
+                <span>Siap Integrasi Supabase</span>
               </div>
             </div>
           </>

@@ -202,7 +202,7 @@ export function TopBar({
               color: 'var(--sk-emerald)',
             }}
           >
-            {user?.role === 'admin' ? 'Admin' : 'Publik'}
+            {user?.role === 'admin' ? 'Petugas' : 'Publik'}
           </span>
 
           {user ? (
@@ -218,7 +218,7 @@ export function TopBar({
                 type="button"
                 onClick={onSignOut}
                 className="sk-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer whitespace-nowrap shrink-0"
-                aria-label="Keluar dari akun"
+                aria-label="Keluar dari mode petugas"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Keluar</span>
@@ -231,7 +231,7 @@ export function TopBar({
               disabled={authLoading}
               className="sk-btn-primary px-4 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
             >
-              {authLoading ? 'Memuat...' : 'Masuk'}
+              {authLoading ? 'Memuat...' : 'Masuk Petugas'}
             </button>
           )}
         </div>

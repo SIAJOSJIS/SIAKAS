@@ -392,16 +392,14 @@ export function SubmitView({
             </div>
             <div className="flex justify-between gap-2">
               <dt style={{ color: 'var(--sk-text-muted)' }}>Mode Penyimpanan</dt>
-              <dd className="font-medium" style={{ color: user ? 'var(--sk-emerald)' : 'var(--sk-accent)' }}>
-                {user ? 'Cloud Firestore' : 'Pratinjau Lokal'}
+              <dd className="font-medium" style={{ color: 'var(--sk-accent)' }}>
+                Lokal · Siap Supabase
               </dd>
             </div>
           </dl>
-          {!user && (
-            <p className="text-[11px] leading-relaxed" style={{ color: 'var(--sk-text-subtle)' }}>
-              Masuk dengan akun Google di pojok kanan atas untuk menyinkronkan laporan ke cloud lintas perangkat.
-            </p>
-          )}
+          <p className="text-[11px] leading-relaxed" style={{ color: 'var(--sk-text-subtle)' }}>
+            Skema SQL siap pakai tersedia di <span className="font-mono">supabase/schema.sql</span> untuk dihubungkan saat deploy ke Vercel.
+          </p>
         </div>
 
         <div className="sk-card p-5 space-y-2.5">
