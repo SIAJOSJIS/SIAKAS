@@ -1,4 +1,4 @@
-export type AppTheme = 'champagne' | 'abyss' | 'light';
+export type AppTheme = 'editorial' | 'malam';
 
 export type NavView =
   | 'dashboard'

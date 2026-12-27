@@ -21,7 +21,7 @@ import type {
 } from './types';
 
 const STORAGE_KEY_TICKETS = 'suarakampus_tickets_v2';
-const STORAGE_KEY_THEME = 'suarakampus_theme_v1';
+const STORAGE_KEY_THEME = 'suarakampus_theme_v2';
 
 const LOCAL_STAFF_SESSION: UserSession = {
   uid: 'local-staff',
@@ -50,11 +50,11 @@ function loadInitialTickets(): Ticket[] {
 function loadInitialTheme(): AppTheme {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY_THEME);
-    if (raw === 'champagne' || raw === 'abyss' || raw === 'light') return raw;
+    if (raw === 'editorial' || raw === 'malam') return raw;
   } catch {
     // ignore
   }
-  return 'champagne';
+  return 'editorial';
 }
 
 function AppContent() {
@@ -86,10 +86,10 @@ function AppContent() {
   // Apply theme attribute to document root
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    if (theme === 'light') {
-      document.documentElement.classList.remove('dark');
-    } else {
+    if (theme === 'malam') {
       document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
     }
     try {
       window.localStorage.setItem(STORAGE_KEY_THEME, theme);
@@ -111,7 +111,7 @@ function AppContent() {
 
   const handleEnterStaffMode = () => {
     setUser(LOCAL_STAFF_SESSION);
-    showToast('Mode Petugas aktif. Siap dihubungkan ke Supabase Auth saat deploy.');
+    showToast('Mode Petugas aktif.');
   };
 
   const handleExitStaffMode = () => {
@@ -240,8 +240,8 @@ function AppContent() {
           onSelectTicket={(t) => setSelectedTicketId(t.id)}
         />
 
-        <main className="flex-1 px-4 lg:px-6 pt-2 overflow-y-auto">
-          <div className="max-w-[1440px] mx-auto w-full">
+        <main className="flex-1 px-5 sm:px-8 lg:px-10 py-6 overflow-y-auto">
+          <div className="max-w-[1280px] mx-auto w-full">
             {activeView === 'dashboard' && (
               <DashboardView
                 tickets={tickets}
@@ -309,11 +309,12 @@ function AppContent() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg text-xs font-medium shadow-lg no-print"
+          className="fixed bottom-6 right-6 z-50 px-4 py-2.5 text-xs font-medium no-print"
           style={{
-            backgroundColor: toast.kind === 'error' ? 'var(--sk-rose)' : 'var(--sk-surface-elevated)',
-            color: toast.kind === 'error' ? '#fff' : 'var(--sk-text)',
-            border: `1px solid ${toast.kind === 'error' ? 'var(--sk-rose)' : 'var(--sk-border-strong)'}`,
+            backgroundColor: toast.kind === 'error' ? 'var(--sk-rose)' : 'var(--sk-accent)',
+            color: toast.kind === 'error' ? '#f7f5f0' : 'var(--sk-accent-ink)',
+            border: `1px solid ${toast.kind === 'error' ? 'var(--sk-rose)' : 'var(--sk-accent)'}`,
+            borderRadius: '2px',
           }}
         >
           {toast.message}

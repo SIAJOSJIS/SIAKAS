@@ -7,71 +7,61 @@
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+/* Editorial Academic — Warm Ivory Paper (Default) */
 :root,
-[data-theme="champagne"] {
-  --sk-bg: #111827;
-  --sk-sidebar: #161f30;
-  --sk-surface: #1b2538;
-  --sk-surface-elevated: #222e45;
-  --sk-border: rgba(226, 232, 240, 0.11);
-  --sk-border-strong: rgba(223, 193, 123, 0.32);
-  --sk-text: #f1f5f9;
-  --sk-text-muted: #94a3b8;
-  --sk-text-subtle: #64748b;
-  --sk-accent: #dfc17b;
-  --sk-accent-hover: #e8cf95;
-  --sk-accent-ink: #111827;
-  --sk-accent-soft: rgba(223, 193, 123, 0.14);
-  --sk-emerald: #34d399;
-  --sk-emerald-soft: rgba(52, 211, 153, 0.14);
-  --sk-rose: #fb7185;
-  --sk-rose-soft: rgba(251, 113, 133, 0.14);
-  --sk-chart-muted: #cbd5e1;
-  --sk-grid: rgba(148, 163, 184, 0.14);
+[data-theme="editorial"] {
+  --sk-bg: #f7f5f0;
+  --sk-sidebar: #efece4;
+  --sk-surface: #fbf9f5;
+  --sk-surface-elevated: #e8e3d7;
+  --sk-border: #ddd8ce;
+  --sk-border-strong: #b6afa0;
+  --sk-text: #1e2a44;
+  --sk-text-muted: #4b5260;
+  --sk-text-subtle: #6b655a;
+  --sk-accent: #1e2a44;
+  --sk-accent-hover: #141d30;
+  --sk-accent-ink: #f7f5f0;
+  --sk-accent-soft: rgba(30, 42, 68, 0.08);
+  --sk-emerald: #2d6a4f;
+  --sk-emerald-soft: rgba(45, 106, 79, 0.1);
+  --sk-rose: #8c2d38;
+  --sk-rose-soft: rgba(140, 45, 56, 0.1);
+  --sk-gold: #8c6a2b;
+  --sk-gold-soft: rgba(140, 106, 43, 0.1);
+  --sk-navy-band: #1e2a44;
+  --sk-forest-band: #2d6a4f;
+  --sk-burgundy-band: #8c2d38;
+  --sk-chart-muted: #6b655a;
+  --sk-grid: rgba(30, 42, 68, 0.1);
 }
 
-[data-theme="abyss"] {
-  --sk-bg: #080d18;
-  --sk-sidebar: #0c1322;
-  --sk-surface: #111a2e;
-  --sk-surface-elevated: #17233b;
-  --sk-border: rgba(148, 163, 184, 0.13);
-  --sk-border-strong: rgba(96, 165, 250, 0.36);
-  --sk-text: #e2e8f0;
-  --sk-text-muted: #94a3b8;
-  --sk-text-subtle: #64748b;
-  --sk-accent: #60a5fa;
-  --sk-accent-hover: #93c5fd;
-  --sk-accent-ink: #080d18;
-  --sk-accent-soft: rgba(96, 165, 250, 0.14);
-  --sk-emerald: #34d399;
-  --sk-emerald-soft: rgba(52, 211, 153, 0.14);
-  --sk-rose: #fb7185;
-  --sk-rose-soft: rgba(251, 113, 133, 0.14);
-  --sk-chart-muted: #94a3b8;
-  --sk-grid: rgba(148, 163, 184, 0.12);
-}
-
-[data-theme="light"] {
-  --sk-bg: #f4f5f7;
-  --sk-sidebar: #ffffff;
-  --sk-surface: #ffffff;
-  --sk-surface-elevated: #f8fafc;
-  --sk-border: rgba(15, 23, 42, 0.1);
-  --sk-border-strong: rgba(161, 122, 42, 0.35);
-  --sk-text: #0f172a;
-  --sk-text-muted: #475569;
-  --sk-text-subtle: #64748b;
-  --sk-accent: #a67c2e;
-  --sk-accent-hover: #8f6823;
-  --sk-accent-ink: #ffffff;
-  --sk-accent-soft: rgba(166, 124, 46, 0.12);
-  --sk-emerald: #059669;
-  --sk-emerald-soft: rgba(5, 150, 105, 0.1);
-  --sk-rose: #e11d48;
-  --sk-rose-soft: rgba(225, 29, 72, 0.1);
-  --sk-chart-muted: #94a3b8;
-  --sk-grid: rgba(15, 23, 42, 0.08);
+/* Editorial Academic — Malam (Dark Reading Room Companion) */
+[data-theme="malam"] {
+  --sk-bg: #151922;
+  --sk-sidebar: #11151d;
+  --sk-surface: #1b202b;
+  --sk-surface-elevated: #232a38;
+  --sk-border: rgba(235, 229, 217, 0.14);
+  --sk-border-strong: rgba(213, 193, 152, 0.42);
+  --sk-text: #f2ede3;
+  --sk-text-muted: #c2bcb0;
+  --sk-text-subtle: #968f82;
+  --sk-accent: #d8c296;
+  --sk-accent-hover: #e5d2ac;
+  --sk-accent-ink: #151922;
+  --sk-accent-soft: rgba(216, 194, 150, 0.14);
+  --sk-emerald: #6db391;
+  --sk-emerald-soft: rgba(109, 179, 145, 0.16);
+  --sk-rose: #d97c85;
+  --sk-rose-soft: rgba(217, 124, 133, 0.16);
+  --sk-gold: #d8c296;
+  --sk-gold-soft: rgba(216, 194, 150, 0.14);
+  --sk-navy-band: #2b3c60;
+  --sk-forest-band: #367859;
+  --sk-burgundy-band: #9e3d49;
+  --sk-chart-muted: #a69f92;
+  --sk-grid: rgba(235, 229, 217, 0.1);
 }
 
 html,
@@ -89,24 +79,38 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
+/* Flat editorial paper surface with hairline rule and zero drop shadow */
 .sk-card {
   background-color: var(--sk-surface);
   border: 1px solid var(--sk-border);
-  border-radius: 0.875rem;
+  border-radius: 2px;
 }
 
 .sk-card-elevated {
   background-color: var(--sk-surface-elevated);
   border: 1px solid var(--sk-border);
-  border-radius: 0.75rem;
+  border-radius: 2px;
+}
+
+.sk-rule-t {
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-rule-b {
+  border-bottom: 1px solid var(--sk-border);
+}
+
+.sk-rule-y {
+  border-top: 1px solid var(--sk-border);
+  border-bottom: 1px solid var(--sk-border);
 }
 
 .sk-input {
-  background-color: var(--sk-bg);
+  background-color: var(--sk-surface);
   border: 1px solid var(--sk-border);
   color: var(--sk-text);
-  border-radius: 0.625rem;
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  border-radius: 2px;
+  transition: border-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .sk-input:focus {
@@ -118,23 +122,27 @@ body,
 .sk-btn-primary {
   background-color: var(--sk-accent);
   color: var(--sk-accent-ink);
-  border: 1px solid transparent;
-  transition: background-color 160ms ease, transform 160ms ease, opacity 160ms ease;
+  border: 1px solid var(--sk-accent);
+  border-radius: 2px;
+  transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1), opacity 160ms ease;
 }
 
 .sk-btn-primary:hover {
   background-color: var(--sk-accent-hover);
+  border-color: var(--sk-accent-hover);
 }
 
 .sk-btn-secondary {
-  background-color: var(--sk-surface-elevated);
+  background-color: transparent;
   color: var(--sk-text);
-  border: 1px solid var(--sk-border);
-  transition: background-color 160ms ease, border-color 160ms ease;
+  border: 1px solid var(--sk-border-strong);
+  border-radius: 2px;
+  transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms ease;
 }
 
 .sk-btn-secondary:hover {
-  border-color: var(--sk-border-strong);
+  background-color: var(--sk-surface-elevated);
+  border-color: var(--sk-accent);
 }
 
 /* Custom subtle scrollbars */
@@ -146,11 +154,17 @@ body,
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.28);
-  border-radius: 999px;
+  background: rgba(30, 42, 68, 0.22);
+  border-radius: 2px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(235, 229, 217, 0.22);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.45);
+  background: rgba(30, 42, 68, 0.38);
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(235, 229, 217, 0.38);
 }
 
 @media print {

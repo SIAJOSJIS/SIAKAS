@@ -9,17 +9,17 @@ interface StaffViewProps {
 
 export function StaffView({ tickets, onFilterByCategory }: StaffViewProps) {
   return (
-    <div className="space-y-4 pb-6">
-      <section className="sk-card p-5 space-y-1">
-        <h2 className="text-base font-semibold" style={{ color: 'var(--sk-text)' }}>
+    <div className="space-y-6 pb-8">
+      <div className="space-y-1.5">
+        <h1 className="font-serif text-3xl font-bold tracking-tight" style={{ color: 'var(--sk-text)' }}>
           Direktori Unit &amp; Beban Disposisi
-        </h2>
-        <p className="text-xs" style={{ color: 'var(--sk-text-muted)' }}>
+        </h1>
+        <p className="text-sm" style={{ color: 'var(--sk-text-muted)' }}>
           Pantau distribusi tiket aktif terhadap kapasitas penanganan masing-masing unit kampus.
         </p>
-      </section>
+      </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {STAFF_MEMBERS.map((member) => {
           const unitTickets = tickets.filter(
             (t) => t.assignedStaffId === member.id || member.categories.includes(t.category)
@@ -33,15 +33,15 @@ export function StaffView({ tickets, onFilterByCategory }: StaffViewProps) {
             member.availability === 'Aktif'
               ? 'var(--sk-emerald)'
               : member.availability === 'Siaga'
-              ? 'var(--sk-accent)'
+              ? 'var(--sk-gold)'
               : 'var(--sk-rose)';
 
           return (
-            <article key={member.id} className="sk-card p-5 flex flex-col justify-between gap-4">
+            <article key={member.id} className="sk-card p-6 flex flex-col justify-between gap-4">
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h3 className="text-sm font-semibold truncate" style={{ color: 'var(--sk-text)' }}>
+                    <h3 className="font-serif text-lg font-semibold truncate" style={{ color: 'var(--sk-text)' }}>
                       {member.name}
                     </h3>
                     <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--sk-text-muted)' }}>
@@ -66,13 +66,13 @@ export function StaffView({ tickets, onFilterByCategory }: StaffViewProps) {
                       {active.length} / {member.capacity} tiket ({loadPct}%)
                     </span>
                   </div>
-                  <div className="w-full h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--sk-bg)' }}>
+                  <div className="w-full h-2 overflow-hidden" style={{ backgroundColor: 'var(--sk-surface-elevated)' }}>
                     <div
-                      className="h-full rounded-full transition-all duration-300"
+                      className="h-full transition-all duration-300"
                       style={{
                         width: `${loadPct}%`,
                         backgroundColor:
-                          loadPct >= 85 ? 'var(--sk-rose)' : loadPct >= 60 ? 'var(--sk-accent)' : 'var(--sk-emerald)',
+                          loadPct >= 85 ? 'var(--sk-rose)' : loadPct >= 60 ? 'var(--sk-gold)' : 'var(--sk-emerald)',
                       }}
                     />
                   </div>

@@ -160,10 +160,10 @@ export function computeDashboardMetrics(tickets: Ticket[], nowMs: number = Date.
   }
 
   const statusDistribution: { status: TicketStatus; count: number; color: string }[] = [
-    { status: 'Menunggu', count: statusCounts.Menunggu, color: '#94A3B8' },
-    { status: 'Diproses', count: statusCounts.Diproses, color: '#DFC17B' },
-    { status: 'Selesai', count: statusCounts.Selesai, color: '#22C55E' },
-    { status: 'Eskalasi', count: statusCounts.Eskalasi, color: '#F43F5E' },
+    { status: 'Menunggu', count: statusCounts.Menunggu, color: '#6B655A' },
+    { status: 'Diproses', count: statusCounts.Diproses, color: '#1E2A44' },
+    { status: 'Selesai', count: statusCounts.Selesai, color: '#2D6A4F' },
+    { status: 'Eskalasi', count: statusCounts.Eskalasi, color: '#8C2D38' },
   ];
 
   const topCritical = tickets

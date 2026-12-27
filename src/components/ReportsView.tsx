@@ -37,14 +37,14 @@ export function ReportsView({ tickets }: ReportsViewProps) {
   };
 
   return (
-    <div className="space-y-4 pb-6">
-      <section className="sk-card p-5 sm:p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold" style={{ color: 'var(--sk-text)' }}>
+    <div className="space-y-8 pb-8">
+      <section className="space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <h1 className="font-serif text-3xl font-bold tracking-tight" style={{ color: 'var(--sk-text)' }}>
               Ringkasan Laporan Eksekutif
-            </h2>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--sk-text-muted)' }}>
+            </h1>
+            <p className="text-sm" style={{ color: 'var(--sk-text-muted)' }}>
               Bagikan rekap aspirasi ke pimpinan kampus, BEM, atau ekspor untuk arsip rapat evaluasi.
             </p>
           </div>
@@ -97,21 +97,17 @@ export function ReportsView({ tickets }: ReportsViewProps) {
         </div>
 
         <pre
-          className="p-4 rounded-lg text-xs font-mono leading-relaxed whitespace-pre-wrap overflow-x-auto"
-          style={{
-            backgroundColor: 'var(--sk-bg)',
-            border: '1px solid var(--sk-border)',
-            color: 'var(--sk-text)',
-          }}
+          className="sk-card p-6 text-xs sm:text-[13px] font-mono leading-relaxed whitespace-pre-wrap overflow-x-auto"
+          style={{ color: 'var(--sk-text)' }}
         >
           {summaryText}
         </pre>
       </section>
 
-      <section className="sk-card p-5 space-y-3 overflow-x-auto">
-        <h3 className="text-sm font-semibold" style={{ color: 'var(--sk-text)' }}>
+      <section className="space-y-3 overflow-x-auto">
+        <h2 className="font-serif text-xl font-bold" style={{ color: 'var(--sk-text)' }}>
           Rekapitulasi per Kategori
-        </h3>
+        </h2>
         <table className="w-full text-xs border-collapse min-w-[480px]">
           <thead>
             <tr style={{ borderBottom: '1px solid var(--sk-border)', color: 'var(--sk-text-muted)' }}>

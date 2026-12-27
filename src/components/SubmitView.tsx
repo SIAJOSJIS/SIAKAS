@@ -178,15 +178,25 @@ export function SubmitView({
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 pb-6">
-      <form onSubmit={handleSubmit} className="sk-card p-5 sm:p-6 lg:col-span-2 space-y-5" noValidate>
+    <div className="space-y-6 pb-8">
+      <div className="space-y-1.5">
+        <h1 className="font-serif text-3xl font-bold tracking-tight" style={{ color: 'var(--sk-text)' }}>
+          Kirim Aspirasi
+        </h1>
+        <p className="text-sm" style={{ color: 'var(--sk-text-muted)' }}>
+          Sampaikan laporan, keluhan fasilitas, atau usulan perbaikan kampus secara terbuka maupun anonim.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+      <form onSubmit={handleSubmit} className="sk-rule-t pt-5 lg:col-span-2 space-y-5" noValidate>
         <div className="space-y-1">
-          <h2 className="text-lg font-semibold flex items-center gap-2" style={{ color: 'var(--sk-text)' }}>
-            <PenLine className="w-4 h-4" style={{ color: 'var(--sk-accent)' }} />
-            <span>Formulir Aspirasi Mahasiswa</span>
+          <h2 className="text-base font-semibold flex items-center gap-2" style={{ color: 'var(--sk-text)' }}>
+            <PenLine className="w-4 h-4" style={{ color: 'var(--sk-text)' }} />
+            <span>Formulir Pelaporan</span>
           </h2>
           <p className="text-xs" style={{ color: 'var(--sk-text-muted)' }}>
-            Semua laporan dikirim langsung ke unit terkait dan dapat dipantau secara transparan.
+            Semua laporan diteruskan langsung ke unit penanggung jawab sesuai kategori.
           </p>
         </div>
 
@@ -270,17 +280,17 @@ export function SubmitView({
                   type="button"
                   onClick={() => setPriority(p)}
                   aria-pressed={active}
-                  className="py-2 px-3 rounded-lg text-xs font-medium cursor-pointer transition-colors"
+                  className="py-2 px-3 text-xs font-medium cursor-pointer transition-colors"
                   style={{
                     backgroundColor: active
                       ? p === 'Darurat'
                         ? 'var(--sk-rose-soft)'
-                        : 'var(--sk-accent-soft)'
-                      : 'var(--sk-bg)',
+                        : 'var(--sk-accent)'
+                      : 'var(--sk-surface)',
                     color: active
                       ? p === 'Darurat'
                         ? 'var(--sk-rose)'
-                        : 'var(--sk-accent)'
+                        : 'var(--sk-accent-ink)'
                       : 'var(--sk-text-muted)',
                     border: `1px solid ${
                       active
@@ -289,6 +299,7 @@ export function SubmitView({
                           : 'var(--sk-accent)'
                         : 'var(--sk-border)'
                     }`,
+                    borderRadius: '2px',
                   }}
                 >
                   {p}
@@ -329,7 +340,8 @@ export function SubmitView({
               type="checkbox"
               checked={isAnonymous}
               onChange={(e) => setIsAnonymous(e.target.checked)}
-              className="w-4 h-4 accent-amber-400"
+              className="w-4 h-4"
+              style={{ accentColor: 'var(--sk-accent)' }}
             />
             <span className="text-sm font-medium" style={{ color: 'var(--sk-text)' }}>
               Kirim sebagai Anonim (identitas disembunyikan dari publik)
@@ -391,28 +403,26 @@ export function SubmitView({
               </dd>
             </div>
             <div className="flex justify-between gap-2">
-              <dt style={{ color: 'var(--sk-text-muted)' }}>Mode Penyimpanan</dt>
-              <dd className="font-medium" style={{ color: 'var(--sk-accent)' }}>
-                Lokal · Siap Supabase
+              <dt style={{ color: 'var(--sk-text-muted)' }}>Visibilitas</dt>
+              <dd className="font-medium" style={{ color: 'var(--sk-emerald)' }}>
+                Transparan · Publik
               </dd>
             </div>
           </dl>
-          <p className="text-[11px] leading-relaxed" style={{ color: 'var(--sk-text-subtle)' }}>
-            Skema SQL siap pakai tersedia di <span className="font-mono">supabase/schema.sql</span> untuk dihubungkan saat deploy ke Vercel.
-          </p>
         </div>
 
-        <div className="sk-card p-5 space-y-2.5">
+        <div className="sk-rule-t pt-5 space-y-2.5">
           <h3 className="text-sm font-semibold" style={{ color: 'var(--sk-text)' }}>
             Panduan Pelaporan Efektif
           </h3>
-          <ul className="text-xs space-y-2 leading-relaxed" style={{ color: 'var(--sk-text-muted)' }}>
+          <ul className="text-xs space-y-2 leading-relaxed list-disc pl-4" style={{ color: 'var(--sk-text-muted)' }}>
             <li>Cantumkan nama gedung, lantai, dan ruangan secara spesifik.</li>
             <li>Hindari menyertakan data pribadi sensitif seperti nomor HP atau kata sandi.</li>
             <li>Gunakan prioritas Darurat hanya untuk gangguan keselamatan atau fasilitas vital.</li>
           </ul>
         </div>
       </aside>
+      </div>
     </div>
   );
 }

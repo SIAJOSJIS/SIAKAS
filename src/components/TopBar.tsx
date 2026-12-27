@@ -15,14 +15,14 @@ interface TopBarProps {
   onSelectTicket: (ticket: Ticket) => void;
 }
 
-const VIEW_META: Record<NavView, { title: string; subtitle: string }> = {
-  dashboard: { title: 'Dashboard Utama', subtitle: 'Sistem Aspirasi & Pelaporan Terpadu' },
-  submit: { title: 'Kirim Aspirasi', subtitle: 'Sampaikan laporan atau usulan kampus Anda' },
-  tickets: { title: 'Daftar Tiket', subtitle: 'Pantau status, dukungan, dan tindak lanjut' },
-  map: { title: 'Peta Kampus', subtitle: 'Distribusi aspirasi per gedung dan area' },
-  simulator: { title: 'Simulator Dampak', subtitle: 'Proyeksi SLA berdasarkan kapasitas unit' },
-  staff: { title: 'SDM & Disposisi', subtitle: 'Direktori unit kerja dan beban penanganan' },
-  reports: { title: 'Bagikan & Laporan', subtitle: 'Ringkasan eksekutif dan ekspor data' },
+const VIEW_TITLES: Record<NavView, string> = {
+  dashboard: 'Ikhtisar Eksekutif',
+  submit: 'Kirim Aspirasi',
+  tickets: 'Arsip & Daftar Tiket',
+  map: 'Denah & Peta Kampus',
+  simulator: 'Simulator Dampak SLA',
+  staff: 'SDM & Disposisi Unit',
+  reports: 'Publikasi & Laporan',
 };
 
 export function TopBar({
@@ -36,7 +36,6 @@ export function TopBar({
   tickets,
   onSelectTicket,
 }: TopBarProps) {
-  const meta = VIEW_META[activeView];
   const [notifOpen, setNotifOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
 
@@ -56,20 +55,30 @@ export function TopBar({
 
   return (
     <header
-      className="sticky top-0 z-30 px-4 lg:px-6 pt-3 pb-2 no-print"
-      style={{ backgroundColor: 'var(--sk-bg)' }}
+      className="sticky top-0 z-30 no-print"
+      style={{
+        backgroundColor: 'var(--sk-bg)',
+        borderBottom: '1px solid var(--sk-border)',
+      }}
     >
-      <div className="sk-card flex items-center justify-between gap-4 px-4 py-2.5">
-        {/* Left: toggle + page heading */}
+      {/* Signature Editorial Academic tri-color institutional band */}
+      <div className="flex h-[5px] w-full" aria-hidden="true">
+        <div className="w-[58%]" style={{ backgroundColor: 'var(--sk-navy-band)' }} />
+        <div className="w-[21%]" style={{ backgroundColor: 'var(--sk-forest-band)' }} />
+        <div className="w-[21%]" style={{ backgroundColor: 'var(--sk-burgundy-band)' }} />
+      </div>
+
+      {/* Single-row flat header */}
+      <div className="flex items-center justify-between gap-4 px-5 sm:px-8 lg:px-10 h-[63px]">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={onToggleMobileMenu}
-            className="lg:hidden p-2 rounded-lg shrink-0 cursor-pointer"
+            className="lg:hidden p-2 shrink-0 cursor-pointer"
             style={{
-              backgroundColor: 'var(--sk-surface-elevated)',
-              color: 'var(--sk-text-muted)',
+              color: 'var(--sk-text)',
               border: '1px solid var(--sk-border)',
+              borderRadius: '2px',
             }}
             aria-label="Buka menu navigasi"
           >
@@ -78,54 +87,38 @@ export function TopBar({
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="hidden lg:inline-flex p-2 rounded-lg shrink-0 cursor-pointer transition-colors"
-            style={{
-              backgroundColor: 'var(--sk-surface-elevated)',
-              color: 'var(--sk-text-muted)',
-              border: '1px solid var(--sk-border)',
-            }}
+            className="hidden lg:inline-flex p-1.5 shrink-0 cursor-pointer transition-colors"
+            style={{ color: 'var(--sk-text-muted)' }}
             aria-label="Ciutkan atau lebarkan sidebar"
           >
             <PanelLeft className="w-4 h-4" />
           </button>
-          <div className="min-w-0">
-            <h1
-              className="text-sm sm:text-base font-semibold leading-tight truncate"
-              style={{ color: 'var(--sk-text)' }}
-            >
-              {meta.title}
-            </h1>
-            <p
-              className="text-xs truncate leading-tight hidden sm:block mt-0.5"
-              style={{ color: 'var(--sk-text-muted)' }}
-            >
-              {meta.subtitle}
-            </p>
-          </div>
+          <span
+            className="text-xs sm:text-sm font-medium tracking-wide truncate whitespace-nowrap"
+            style={{ color: 'var(--sk-text-muted)' }}
+          >
+            {VIEW_TITLES[activeView]}
+          </span>
         </div>
 
-        {/* Right: notifications, mode label, auth button */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-3 shrink-0">
+          {/* Notification bell */}
           <div className="relative" ref={popoverRef}>
             <button
               type="button"
               onClick={() => setNotifOpen((prev) => !prev)}
-              className="relative p-2 rounded-lg cursor-pointer transition-colors"
-              style={{
-                backgroundColor: 'var(--sk-surface-elevated)',
-                color: 'var(--sk-text-muted)',
-                border: '1px solid var(--sk-border)',
-              }}
+              className="relative p-2 cursor-pointer transition-colors"
+              style={{ color: 'var(--sk-text)' }}
               aria-label={`Notifikasi prioritas (${urgentItems.length} laporan)`}
               aria-expanded={notifOpen}
             >
-              <Bell className="w-4 h-4" />
+              <Bell className="w-[18px] h-[18px]" strokeWidth={1.75} />
               {urgentItems.length > 0 && (
                 <span
-                  className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full text-[10px] font-mono font-semibold flex items-center justify-center"
+                  className="absolute top-0.5 right-0.5 min-w-[16px] h-4 px-1 text-[10px] font-mono font-semibold flex items-center justify-center rounded-full"
                   style={{
-                    backgroundColor: 'var(--sk-rose)',
-                    color: '#fff',
+                    backgroundColor: 'var(--sk-burgundy-band)',
+                    color: '#f7f5f0',
                   }}
                 >
                   {urgentItems.length}
@@ -135,13 +128,16 @@ export function TopBar({
 
             {notifOpen && (
               <div
-                className="sk-card absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] shadow-xl overflow-hidden z-50"
+                className="sk-card absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden z-50"
                 role="dialog"
                 aria-label="Daftar notifikasi prioritas"
               >
                 <div
                   className="px-4 py-3 flex items-center justify-between"
-                  style={{ borderBottom: '1px solid var(--sk-border)' }}
+                  style={{
+                    backgroundColor: 'var(--sk-sidebar)',
+                    borderBottom: '1px solid var(--sk-border)',
+                  }}
                 >
                   <span className="text-xs font-semibold" style={{ color: 'var(--sk-text)' }}>
                     Atensi Segera &amp; Lewat SLA
@@ -167,14 +163,14 @@ export function TopBar({
                           onSelectTicket(ticket);
                           setNotifOpen(false);
                         }}
-                        className="w-full text-left px-4 py-3 hover:opacity-90 transition-opacity cursor-pointer"
+                        className="w-full text-left px-4 py-3 transition-colors cursor-pointer hover:opacity-85"
                         style={{ backgroundColor: 'transparent' }}
                       >
                         <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="font-mono" style={{ color: 'var(--sk-accent)' }}>
+                          <span className="font-mono font-medium" style={{ color: 'var(--sk-text)' }}>
                             {ticket.ticketCode}
                           </span>
-                          <span style={{ color: 'var(--sk-text-subtle)' }}>
+                          <span className="font-mono tabular-nums" style={{ color: 'var(--sk-text-subtle)' }}>
                             {formatShortTimestamp(ticket.createdAt)}
                           </span>
                         </div>
@@ -196,19 +192,25 @@ export function TopBar({
           </div>
 
           <span
-            className="hidden sm:inline-flex items-center text-xs font-medium px-2.5 py-1.5 rounded-lg whitespace-nowrap shrink-0"
-            style={{
-              backgroundColor: 'var(--sk-emerald-soft)',
-              color: 'var(--sk-emerald)',
-            }}
-          >
-            {user?.role === 'admin' ? 'Petugas' : 'Publik'}
-          </span>
+            className="hidden sm:block h-5 w-px"
+            style={{ backgroundColor: 'var(--sk-border)' }}
+            aria-hidden="true"
+          />
 
           {user ? (
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2.5 shrink-0">
               <span
-                className="hidden md:inline text-xs font-medium max-w-[130px] truncate"
+                className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-serif font-bold shrink-0"
+                style={{
+                  backgroundColor: 'var(--sk-accent)',
+                  color: 'var(--sk-accent-ink)',
+                }}
+                aria-hidden="true"
+              >
+                {user.displayName.charAt(0).toUpperCase()}
+              </span>
+              <span
+                className="hidden md:inline text-xs font-medium max-w-[140px] truncate"
                 style={{ color: 'var(--sk-text)' }}
                 title={user.displayName}
               >
@@ -217,7 +219,7 @@ export function TopBar({
               <button
                 type="button"
                 onClick={onSignOut}
-                className="sk-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer whitespace-nowrap shrink-0"
+                className="sk-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium cursor-pointer whitespace-nowrap shrink-0"
                 aria-label="Keluar dari mode petugas"
               >
                 <LogOut className="w-3.5 h-3.5" />
@@ -229,7 +231,7 @@ export function TopBar({
               type="button"
               onClick={onSignIn}
               disabled={authLoading}
-              className="sk-btn-primary px-4 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
+              className="sk-btn-primary px-4 py-1.5 text-xs font-medium cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
             >
               {authLoading ? 'Memuat...' : 'Masuk Petugas'}
             </button>

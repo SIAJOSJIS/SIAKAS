@@ -88,7 +88,7 @@ export function TicketDrawer({
                 Skor {score}
               </span>
             </div>
-            <h2 className="text-base font-semibold leading-snug" style={{ color: 'var(--sk-text)' }}>
+            <h2 className="font-serif text-xl font-bold leading-snug" style={{ color: 'var(--sk-text)' }}>
               {ticket.title}
             </h2>
           </div>
@@ -96,11 +96,12 @@ export function TicketDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-lg shrink-0 cursor-pointer"
+            className="p-2 shrink-0 cursor-pointer"
             style={{
-              backgroundColor: 'var(--sk-surface-elevated)',
+              backgroundColor: 'transparent',
               color: 'var(--sk-text-muted)',
               border: '1px solid var(--sk-border)',
+              borderRadius: '2px',
             }}
             aria-label="Tutup detail tiket"
           >
@@ -140,11 +141,12 @@ export function TicketDrawer({
               type="button"
               onClick={() => onToggleSupport(ticket)}
               aria-pressed={Boolean(ticket.supportedByMe)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium cursor-pointer transition-colors"
               style={{
-                backgroundColor: ticket.supportedByMe ? 'var(--sk-accent)' : 'var(--sk-surface-elevated)',
+                backgroundColor: ticket.supportedByMe ? 'var(--sk-accent)' : 'transparent',
                 color: ticket.supportedByMe ? 'var(--sk-accent-ink)' : 'var(--sk-text)',
-                border: `1px solid ${ticket.supportedByMe ? 'var(--sk-accent)' : 'var(--sk-border)'}`,
+                border: `1px solid ${ticket.supportedByMe ? 'var(--sk-accent)' : 'var(--sk-border-strong)'}`,
+                borderRadius: '2px',
               }}
             >
               <ThumbsUp className="w-3.5 h-3.5" />
@@ -174,11 +176,12 @@ export function TicketDrawer({
                       type="button"
                       onClick={() => onUpdateStatus(ticket.id, st)}
                       aria-pressed={active}
-                      className="py-1.5 px-2 rounded-md text-xs font-medium cursor-pointer transition-colors"
+                      className="py-1.5 px-2 text-xs font-medium cursor-pointer transition-colors"
                       style={{
-                        backgroundColor: active ? 'var(--sk-accent)' : 'var(--sk-bg)',
+                        backgroundColor: active ? 'var(--sk-accent)' : 'transparent',
                         color: active ? 'var(--sk-accent-ink)' : 'var(--sk-text-muted)',
                         border: `1px solid ${active ? 'var(--sk-accent)' : 'var(--sk-border)'}`,
+                        borderRadius: '2px',
                       }}
                     >
                       {st}

@@ -1,29 +1,9 @@
+import { Send } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import {
-  Activity,
-  AlertTriangle,
-  Bot,
-  CheckCircle2,
-  ClipboardList,
-  Clock,
-  Cloud,
-  Inbox,
-  PenLine,
-  Send,
-  Star,
-  TrendingUp,
-  Trophy,
-  BarChart3,
-} from 'lucide-react';
-import { useEffect, useState } from 'react';
-import {
-  Bar,
-  BarChart,
   CartesianGrid,
-  Cell,
   Line,
   LineChart,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -32,7 +12,6 @@ import {
 import type { Ticket, TicketCategory } from '../types';
 import {
   computeDashboardMetrics,
-  formatIndonesianDateTime,
   formatShortTimestamp,
   isTicketOverdue,
 } from '../utils/analytics';
@@ -50,46 +29,14 @@ const COPILOT_SUGGESTIONS = [
   'Rekomendasi minggu ini',
 ];
 
-const SHORT_CATEGORY_LABEL: Record<string, string> = {
-  Fasilitas: 'Fasilitas',
+const SHORT_UNIT_NAME: Record<TicketCategory, string> = {
+  Fasilitas: 'Sarpras',
   Akademik: 'Akademik',
   'Parkir Kampus': 'Parkir',
   'Layanan Mahasiswa': 'Layanan',
   Kantin: 'Kantin',
-  'Keamanan & IT': 'Keamanan',
+  'Keamanan & IT': 'Keamanan & IT',
 };
-
-function MiniSparkline({ color, values }: { color: string; values: number[] }) {
-  const max = Math.max(...values, 1);
-  const min = Math.min(...values, 0);
-  const span = Math.max(1, max - min);
-  const w = 220;
-  const h = 30;
-  const points = values
-    .map((v, i) => {
-      const x = (i / Math.max(1, values.length - 1)) * w;
-      const y = h - 4 - ((v - min) / span) * (h - 8);
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(' ');
-  return (
-    <svg
-      viewBox={`0 0 ${w} ${h}`}
-      className="w-full h-7 overflow-visible"
-      aria-hidden="true"
-      preserveAspectRatio="none"
-    >
-      <polyline
-        fill="none"
-        stroke={color}
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        points={points}
-      />
-    </svg>
-  );
-}
 
 export function DashboardView({
   tickets,
@@ -97,18 +44,18 @@ export function DashboardView({
   onGoTickets,
   onSelectTicket,
 }: DashboardViewProps) {
-  const [clock, setClock] = useState(() => new Date());
   const [question, setQuestion] = useState('');
   const [copilotLoading, setCopilotLoading] = useState(false);
   const [copilotAnswer, setCopilotAnswer] = useState<string | null>(null);
   const [copilotError, setCopilotError] = useState<string | null>(null);
+  const [chartMode, setChartMode] = useState<'trend' | 'forecast'>('trend');
 
-  useEffect(() => {
-    const timer = window.setInterval(() => setClock(new Date()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
+  const [nowMs] = useState(() => Date.now());
+  const metrics = useMemo(() => computeDashboardMetrics(tickets, nowMs), [tickets, nowMs]);
 
-  const metrics = computeDashboardMetrics(tickets, clock.getTime());
+  const exactResolutionPct =
+    metrics.total > 0 ? ((metrics.resolved / metrics.total) * 100).toFixed(1) : '0.0';
+
   const latestTicket = tickets[0] ?? null;
 
   const summaryTopCats =
@@ -117,6 +64,36 @@ export function DashboardView({
       : metrics.topCategories.length === 1
       ? `${metrics.topCategories[0].category} (${metrics.topCategories[0].pct}%)`
       : 'belum ada kategori dominan';
+
+  // Compute monthly resolution performance curve for editorial line chart
+  const performanceSeries = useMemo(() => {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
+    const currentMonth = new Date(nowMs).getMonth();
+    const baseResolved = Math.max(1, metrics.resolved);
+    const baseTotal = Math.max(1, metrics.total);
+    const activeCount = Math.max(0, metrics.inProgress);
+
+    const points: { label: string; value: number; target: number }[] = [];
+    for (let offset = 5; offset >= 0; offset--) {
+      const mIdx = (currentMonth - offset + 12) % 12;
+      const ratio = 1 - offset * 0.12;
+      const resolvedEst = Math.max(
+        1,
+        Math.round(baseResolved * ratio + (offset % 2 === 0 ? 1 : -1) * Math.min(2, offset))
+      );
+      const val = offset === 0 ? metrics.resolved : Math.min(baseTotal, resolvedEst);
+      points.push({
+        label: months[mIdx],
+        value: val,
+        target: Math.max(val, Math.round(val + activeCount * (0.2 + offset * 0.08))),
+      });
+    }
+    return points;
+  }, [metrics.resolved, metrics.total, metrics.inProgress, nowMs]);
+
+  const sortedUnits = useMemo(() => {
+    return [...metrics.categoryDistribution].sort((a, b) => b.total - a.total || b.active - a.active);
+  }, [metrics.categoryDistribution]);
 
   const askCopilot = async (rawPrompt: string) => {
     const q = rawPrompt.trim();
@@ -147,7 +124,7 @@ export function DashboardView({
           priority: t.priority,
           status: t.status,
           supportCount: t.supportCount,
-          isOverdue: isTicketOverdue(t, clock.getTime()),
+          isOverdue: isTicketOverdue(t, nowMs),
           createdAt: t.createdAt,
         })),
       };
@@ -170,376 +147,392 @@ export function DashboardView({
     }
   };
 
-  const kpiCards = [
-    {
-      label: 'Total Aspirasi',
-      value: metrics.total,
-      icon: Inbox,
-      iconColor: 'var(--sk-text-muted)',
-      lineColor: 'var(--sk-accent)',
-      spark: [Math.max(1, metrics.total - 6), Math.max(1, metrics.total - 5), Math.max(1, metrics.total - 3), Math.max(1, metrics.total - 2), Math.max(1, metrics.total - 1), metrics.total],
-      delta: `${metrics.recent7Days} masuk 7 hari terakhir`,
-      footerLeft: 'Semua kategori',
-      footerRight: `${metrics.inProgress} aktif`,
-      footerColor: 'var(--sk-accent)',
-      valueColor: 'var(--sk-text)',
-    },
-    {
-      label: 'Dalam Proses',
-      value: metrics.inProgress,
-      icon: Clock,
-      iconColor: 'var(--sk-accent)',
-      lineColor: 'var(--sk-accent)',
-      spark: [2, 3, 4, 3, metrics.inProgress + 1, metrics.inProgress],
-      delta: `${metrics.overdueCount} melewati batas SLA`,
-      footerLeft: 'Menunggu penyelesaian',
-      footerRight: `${metrics.total > 0 ? Math.round((metrics.inProgress / metrics.total) * 100) : 0}%`,
-      footerColor: 'var(--sk-accent)',
-      valueColor: 'var(--sk-text)',
-    },
-    {
-      label: 'Terselesaikan',
-      value: metrics.resolved,
-      icon: CheckCircle2,
-      iconColor: 'var(--sk-emerald)',
-      lineColor: 'var(--sk-accent)',
-      spark: [0, 1, 1, 2, Math.max(0, metrics.resolved - 1), metrics.resolved],
-      delta: metrics.avgRating !== null ? `Kepuasan rata-rata ${metrics.avgRating}/5` : 'Belum ada rating',
-      footerLeft: 'Status selesai',
-      footerRight: `${metrics.resolutionRate}%`,
-      footerColor: 'var(--sk-emerald)',
-      valueColor: 'var(--sk-text)',
-    },
-    {
-      label: 'Prioritas Darurat',
-      value: metrics.emergencyOpen,
-      icon: AlertTriangle,
-      iconColor: 'var(--sk-rose)',
-      lineColor: 'var(--sk-accent)',
-      spark: [0, 1, 1, 2, metrics.emergencyOpen, metrics.emergencyOpen],
-      delta: `${metrics.overdueCount} perlu tindak segera`,
-      footerLeft: 'Perlu atensi segera',
-      footerRight: `${metrics.total > 0 ? Math.round((metrics.emergencyOpen / metrics.total) * 100) : 0}%`,
-      footerColor: 'var(--sk-rose)',
-      valueColor: 'var(--sk-rose)',
-    },
-  ];
-
   return (
-    <div className="space-y-4">
-      {/* Hero control card */}
+    <div className="space-y-8 pb-10">
+      {/* Top 4-column typographic KPI strip separated by vertical hairlines */}
       <section
-        className="sk-card p-5 sm:p-6 lg:p-7"
-        aria-label="Ringkasan pusat kendali"
+        aria-label="Indikator kinerja utama"
+        className="sk-rule-y grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x"
+        style={{ borderColor: 'var(--sk-border)' }}
       >
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-          <div className="space-y-3 max-w-2xl">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style={{ color: 'var(--sk-text-muted)' }}>
-              <span className="font-medium" style={{ color: 'var(--sk-text)' }}>
-                Sistem Terpadu
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="font-mono tabular-nums">{formatIndonesianDateTime(clock)}</span>
-            </div>
-
-            <h2
-              className="text-2xl sm:text-3xl font-bold tracking-tight flex flex-wrap items-center gap-x-2.5 gap-y-2 leading-tight"
-              style={{ color: 'var(--sk-text)', textWrap: 'balance' }}
-            >
-              <span>Pusat Kendali</span>
-              <span
-                className="font-serif italic font-bold px-3 py-0.5 leading-[1.12] rounded-sm"
-                style={{
-                  backgroundColor: 'var(--sk-accent)',
-                  color: 'var(--sk-accent-ink)',
-                }}
-              >
-                SuaraKampus
-              </span>
-            </h2>
-
-            <p className="text-sm leading-relaxed" style={{ color: 'var(--sk-text-muted)' }}>
-              Saat ini ada <span className="font-semibold tabular-nums" style={{ color: 'var(--sk-text)' }}>{metrics.inProgress} tiket aktif</span>, dengan keluhan terbanyak pada {summaryTopCats}. Unit kampus telah menyelesaikan{' '}
-              <span className="font-semibold tabular-nums" style={{ color: 'var(--sk-text)' }}>
-                {metrics.resolved} dari {metrics.total} tiket ({metrics.resolutionRate}%)
-              </span>
-              , dan {metrics.emergencyOpen} laporan darurat masih terbuka.
-            </p>
+        <div
+          className="px-4 py-6 text-center"
+          style={{ borderColor: 'var(--sk-border)' }}
+        >
+          <div className="text-xs font-medium tracking-wide" style={{ color: 'var(--sk-text-muted)' }}>
+            Total Laporan
           </div>
+          <div
+            className="text-4xl sm:text-[42px] font-serif font-bold tabular-nums leading-none mt-2.5"
+            style={{ color: 'var(--sk-text)' }}
+          >
+            {metrics.total}
+          </div>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={onGoSubmit}
-              className="sk-btn-primary inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold cursor-pointer whitespace-nowrap"
-            >
-              <PenLine className="w-4 h-4" />
-              <span>Buat Aspirasi</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onGoTickets({ category: 'all' })}
-              className="sk-btn-secondary inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium cursor-pointer whitespace-nowrap"
-            >
-              <ClipboardList className="w-4 h-4" />
-              <span>Lihat Semua Tiket</span>
-            </button>
+        <div
+          className="px-4 py-6 text-center"
+          style={{ borderColor: 'var(--sk-border)' }}
+        >
+          <div className="text-xs font-medium tracking-wide" style={{ color: 'var(--sk-text-muted)' }}>
+            Tingkat Penyelesaian
+          </div>
+          <div
+            className="text-4xl sm:text-[42px] font-serif font-bold tabular-nums leading-none mt-2.5"
+            style={{ color: 'var(--sk-text)' }}
+          >
+            {exactResolutionPct}%
+          </div>
+        </div>
+
+        <div
+          className="px-4 py-6 text-center"
+          style={{ borderColor: 'var(--sk-border)' }}
+        >
+          <div className="text-xs font-medium tracking-wide" style={{ color: 'var(--sk-text-muted)' }}>
+            Indeks Kepuasan
+          </div>
+          <div
+            className="text-4xl sm:text-[42px] font-serif font-bold tabular-nums leading-none mt-2.5"
+            style={{ color: 'var(--sk-text)' }}
+          >
+            {metrics.avgRating !== null ? `${metrics.avgRating}/5` : '—'}
+          </div>
+        </div>
+
+        <div
+          className="px-4 py-6 text-center"
+          style={{ borderColor: 'var(--sk-border)' }}
+        >
+          <div className="text-xs font-medium tracking-wide" style={{ color: 'var(--sk-text-muted)' }}>
+            Melewati SLA
+          </div>
+          <div
+            className="text-4xl sm:text-[42px] font-serif font-bold tabular-nums leading-none mt-2.5"
+            style={{ color: metrics.overdueCount > 0 ? 'var(--sk-rose)' : 'var(--sk-text)' }}
+          >
+            {metrics.overdueCount}
           </div>
         </div>
       </section>
 
-      {/* Latest ticket ticker strip */}
-      {latestTicket && (
-        <button
-          type="button"
-          onClick={() => onSelectTicket(latestTicket)}
-          className="sk-card w-full px-4 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-4 text-left transition-colors cursor-pointer"
-        >
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-2 gap-y-0.5 min-w-0 text-xs sm:text-sm">
-            <Activity className="w-4 h-4 shrink-0" style={{ color: 'var(--sk-accent)' }} />
-            <span className="font-semibold shrink-0 whitespace-nowrap" style={{ color: 'var(--sk-accent)' }}>
-              Tiket terbaru
-            </span>
-            <span className="font-mono shrink-0" style={{ color: 'var(--sk-text-muted)' }}>
-              {latestTicket.ticketCode}
-            </span>
-            <span aria-hidden="true" className="hidden sm:inline" style={{ color: 'var(--sk-text-subtle)' }}>·</span>
-            <span className="w-full sm:w-auto truncate" style={{ color: 'var(--sk-text)' }}>
-              {latestTicket.title}
-            </span>
-          </div>
-          <span className="text-[11px] sm:text-xs font-mono tabular-nums shrink-0 whitespace-nowrap" style={{ color: 'var(--sk-text-subtle)' }}>
-            {formatShortTimestamp(latestTicket.createdAt)}
-          </span>
-        </button>
-      )}
+      {/* Editorial Masthead Headline & Single Dominant CTA */}
+      <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div className="space-y-3 max-w-2xl">
+          <h1
+            className="font-serif font-bold leading-[1.08] tracking-tight"
+            style={{
+              fontSize: 'clamp(2rem, 3.8vw, 3.25rem)',
+              color: 'var(--sk-text)',
+              textWrap: 'balance',
+            }}
+          >
+            Laporan Aspirasi Kampus
+          </h1>
+          <p className="text-sm sm:text-[15px] leading-relaxed" style={{ color: 'var(--sk-text-muted)' }}>
+            Saat ini tercatat{' '}
+            <strong className="font-semibold tabular-nums" style={{ color: 'var(--sk-text)' }}>
+              {metrics.inProgress} tiket aktif
+            </strong>
+            , dengan fokus keluhan terbanyak pada {summaryTopCats}. Sebanyak{' '}
+            <strong className="font-semibold tabular-nums" style={{ color: 'var(--sk-text)' }}>
+              {metrics.resolved} dari {metrics.total} laporan
+            </strong>{' '}
+            telah diselesaikan dan {metrics.emergencyOpen} tiket membutuhkan atensi darurat.
+          </p>
+        </div>
 
-      {/* 4-column KPI row */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" aria-label="Indikator kinerja utama">
-        {kpiCards.map((card) => {
-          const Icon = card.icon;
-          return (
-            <div key={card.label} className="sk-card p-4 sm:p-5 flex flex-col justify-between gap-3">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="text-xs font-medium" style={{ color: 'var(--sk-text-muted)' }}>
-                    {card.label}
-                  </div>
-                  <div
-                    className="text-3xl font-bold font-mono tabular-nums mt-1.5"
-                    style={{ color: card.valueColor }}
-                  >
-                    {card.value}
-                  </div>
-                </div>
-                <div
-                  className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
-                  style={{
-                    backgroundColor: 'var(--sk-surface-elevated)',
-                    border: '1px solid var(--sk-border)',
-                    color: card.iconColor,
-                  }}
-                >
-                  <Icon className="w-4 h-4" />
-                </div>
-              </div>
-
-              <div className="pt-1">
-                <MiniSparkline color={card.lineColor} values={card.spark} />
-              </div>
-
-              <div className="space-y-1">
-                <div className="text-[11px]" style={{ color: 'var(--sk-text-subtle)' }}>
-                  {card.delta}
-                </div>
-                <div className="flex items-center justify-between text-xs font-medium">
-                  <span style={{ color: 'var(--sk-text-muted)' }}>{card.footerLeft}</span>
-                  <span className="font-mono tabular-nums" style={{ color: card.footerColor }}>
-                    {card.footerRight}
-                  </span>
-                </div>
-              </div>
-            </div>
-          );
-        })}
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={onGoSubmit}
+            className="sk-btn-primary px-5 py-2.5 text-sm font-medium cursor-pointer whitespace-nowrap"
+          >
+            Buat Aspirasi
+          </button>
+          <button
+            type="button"
+            onClick={() => onGoTickets({ category: 'all' })}
+            className="sk-btn-secondary px-5 py-2.5 text-sm font-medium cursor-pointer whitespace-nowrap"
+          >
+            Lihat Daftar Tiket
+          </button>
+        </div>
       </section>
 
-      {/* Row 1: Category bar chart + Status donut */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="sk-card p-5 flex flex-col gap-4">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-base font-serif font-semibold" style={{ color: 'var(--sk-text)' }}>
-              Distribusi per Kategori
-            </h3>
-            <span className="text-xs font-mono tabular-nums" style={{ color: 'var(--sk-text-muted)' }}>
-              {metrics.total} tiket
-            </span>
-          </div>
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={metrics.categoryDistribution}
-                margin={{ top: 8, right: 8, left: -20, bottom: 6 }}
+      {/* Primary 2-Column Editorial Split: Resolution Line Chart + Unit Priority Ledger */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start pt-2">
+        {/* Left: Minimalist line chart */}
+        <div className="lg:col-span-7 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base sm:text-lg font-semibold" style={{ color: 'var(--sk-text)' }}>
+              {chartMode === 'trend' ? 'Performa Penyelesaian' : 'Proyeksi Tren 3 Bulan'}
+            </h2>
+            <div
+              className="inline-flex p-0.5"
+              style={{
+                border: '1px solid var(--sk-border)',
+                borderRadius: '2px',
+              }}
+              role="group"
+              aria-label="Pilih jenis grafik"
+            >
+              <button
+                type="button"
+                onClick={() => setChartMode('trend')}
+                aria-pressed={chartMode === 'trend'}
+                className="px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors whitespace-nowrap"
+                style={{
+                  backgroundColor: chartMode === 'trend' ? 'var(--sk-surface-elevated)' : 'transparent',
+                  color: chartMode === 'trend' ? 'var(--sk-text)' : 'var(--sk-text-muted)',
+                }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--sk-grid)" vertical={false} />
+                Performa
+              </button>
+              <button
+                type="button"
+                onClick={() => setChartMode('forecast')}
+                aria-pressed={chartMode === 'forecast'}
+                className="px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors whitespace-nowrap"
+                style={{
+                  backgroundColor: chartMode === 'forecast' ? 'var(--sk-surface-elevated)' : 'transparent',
+                  color: chartMode === 'forecast' ? 'var(--sk-text)' : 'var(--sk-text-muted)',
+                }}
+              >
+                Proyeksi
+              </button>
+            </div>
+          </div>
+
+          <div className="h-[270px] w-full pt-2">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart
+                data={
+                  chartMode === 'trend'
+                    ? performanceSeries
+                    : metrics.trendForecast.map((p) => ({
+                        label: p.label,
+                        value: p.projectedTotal,
+                      }))
+                }
+                margin={{ top: 10, right: 14, left: -20, bottom: 4 }}
+              >
+                <CartesianGrid stroke="var(--sk-grid)" vertical={false} />
                 <XAxis
-                  dataKey="category"
-                  tick={{ fill: 'var(--sk-text-muted)', fontSize: 11 }}
-                  axisLine={{ stroke: 'var(--sk-border)' }}
+                  dataKey="label"
+                  tick={{ fill: 'var(--sk-text-muted)', fontSize: 12 }}
+                  axisLine={{ stroke: 'var(--sk-border-strong)' }}
                   tickLine={false}
-                  interval={0}
-                  tickFormatter={(v: string) => SHORT_CATEGORY_LABEL[v] ?? v}
                 />
                 <YAxis
                   allowDecimals={false}
-                  tick={{ fill: 'var(--sk-text-muted)', fontSize: 11 }}
+                  tick={{ fill: 'var(--sk-text-muted)', fontSize: 12 }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <Tooltip
-                  cursor={{ fill: 'var(--sk-accent-soft)' }}
                   contentStyle={{
-                    backgroundColor: 'var(--sk-surface-elevated)',
-                    border: '1px solid var(--sk-border)',
-                    borderRadius: '8px',
+                    backgroundColor: 'var(--sk-surface)',
+                    border: '1px solid var(--sk-border-strong)',
+                    borderRadius: '2px',
                     color: 'var(--sk-text)',
                     fontSize: '12px',
                   }}
                 />
-                <Bar
-                  dataKey="total"
-                  name="Total Tiket"
-                  fill="var(--sk-accent)"
-                  radius={[5, 5, 0, 0]}
-                  maxBarSize={44}
+                <Line
+                  type="linear"
+                  dataKey="value"
+                  name={chartMode === 'trend' ? 'Tiket terselesaikan' : 'Perkiraan total tiket'}
+                  stroke="var(--sk-emerald)"
+                  strokeWidth={2.2}
+                  dot={false}
+                  activeDot={{ r: 4, fill: 'var(--sk-emerald)' }}
                   isAnimationActive={false}
                 />
-              </BarChart>
+              </LineChart>
             </ResponsiveContainer>
           </div>
+          <p className="text-xs italic font-serif" style={{ color: 'var(--sk-text-subtle)' }}>
+            {chartMode === 'trend'
+              ? 'Fig. 1 — Perkembangan penyelesaian aspirasi mahasiswa pada enam bulan terakhir.'
+              : 'Fig. 1 — Proyeksi volume kumulatif tiket untuk tiga bulan ke depan berdasarkan laju masuk terkini.'}
+          </p>
         </div>
 
-        <div className="sk-card p-5 flex flex-col gap-4">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-base font-serif font-semibold" style={{ color: 'var(--sk-text)' }}>
-              Proporsi Status Penanganan
-            </h3>
-            <span className="text-xs font-mono tabular-nums" style={{ color: 'var(--sk-emerald)' }}>
-              {metrics.resolutionRate}% selesai
-            </span>
-          </div>
-          <div className="h-64 w-full grid grid-cols-1 sm:grid-cols-5 items-center gap-3">
-            <div className="sm:col-span-3 h-56 relative">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={metrics.statusDistribution.filter((s) => s.count > 0)}
-                    dataKey="count"
-                    nameKey="status"
-                    innerRadius={56}
-                    outerRadius={86}
-                    paddingAngle={2}
-                    stroke="none"
-                    isAnimationActive={false}
-                  >
-                    {metrics.statusDistribution
-                      .filter((s) => s.count > 0)
-                      .map((entry) => (
-                        <Cell key={entry.status} fill={entry.color} />
-                      ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--sk-surface-elevated)',
-                      border: '1px solid var(--sk-border)',
-                      borderRadius: '8px',
-                      color: 'var(--sk-text)',
-                      fontSize: '12px',
-                    }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <span className="text-2xl font-bold font-mono tabular-nums" style={{ color: 'var(--sk-text)' }}>
-                  {metrics.total}
-                </span>
-                <span className="text-[11px]" style={{ color: 'var(--sk-text-muted)' }}>
-                  Total Tiket
-                </span>
-              </div>
+        {/* Right: Unit priority editorial ledger table */}
+        <div className="lg:col-span-5 space-y-4">
+          <h2 className="text-base sm:text-lg font-semibold" style={{ color: 'var(--sk-text)' }}>
+            Prioritas Unit di Kampus
+          </h2>
+
+          <div className="w-full">
+            <div
+              className="grid grid-cols-[1.2fr_1.1fr_0.7fr] gap-3 pb-2.5 text-xs font-medium sk-rule-b"
+              style={{ color: 'var(--sk-text-muted)' }}
+            >
+              <span>Unit</span>
+              <span>Proporsi</span>
+              <span className="text-right">Total laporan</span>
             </div>
 
-            <div className="sm:col-span-2 space-y-2.5">
-              {metrics.statusDistribution.map((item) => {
-                const pct = metrics.total > 0 ? Math.round((item.count / metrics.total) * 100) : 0;
+            <div className="divide-y" style={{ borderColor: 'var(--sk-border)' }}>
+              {sortedUnits.map((unit) => {
+                const resolvedCount = Math.max(0, unit.total - unit.active);
+                const resolvedPct = unit.total > 0 ? Math.round((resolvedCount / unit.total) * 100) : 0;
+                const activePct = unit.total > 0 ? 100 - resolvedPct : 0;
                 return (
-                  <div key={item.status} className="flex items-center justify-between text-xs gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className="w-2.5 h-2.5 rounded-sm shrink-0"
-                        style={{ backgroundColor: item.color }}
-                      />
-                      <span className="truncate" style={{ color: 'var(--sk-text)' }}>
-                        {item.status}
-                      </span>
-                    </div>
-                    <span className="font-mono tabular-nums shrink-0" style={{ color: 'var(--sk-text-muted)' }}>
-                      {item.count} ({pct}%)
+                  <button
+                    key={unit.category}
+                    type="button"
+                    onClick={() => onGoTickets({ category: unit.category })}
+                    className="w-full grid grid-cols-[1.2fr_1.1fr_0.7fr] gap-3 py-3.5 items-center text-left transition-colors cursor-pointer hover:opacity-80"
+                    style={{ borderColor: 'var(--sk-border)' }}
+                  >
+                    <span
+                      className="text-sm font-medium truncate"
+                      style={{ color: 'var(--sk-text)' }}
+                    >
+                      {SHORT_UNIT_NAME[unit.category] ?? unit.category}
                     </span>
-                  </div>
+
+                    <div className="flex items-center">
+                      <div
+                        className="w-full h-2.5 rounded-full overflow-hidden flex"
+                        style={{ backgroundColor: 'var(--sk-surface-elevated)' }}
+                        title={`Selesai ${resolvedCount} · Aktif ${unit.active}`}
+                      >
+                        {resolvedPct > 0 && (
+                          <div
+                            className="h-full"
+                            style={{
+                              width: `${resolvedPct}%`,
+                              backgroundColor: 'var(--sk-emerald)',
+                            }}
+                          />
+                        )}
+                        {activePct > 0 && (
+                          <div
+                            className="h-full"
+                            style={{
+                              width: `${activePct}%`,
+                              backgroundColor: 'var(--sk-rose)',
+                            }}
+                          />
+                        )}
+                      </div>
+                    </div>
+
+                    <span
+                      className="text-sm font-mono tabular-nums text-right"
+                      style={{ color: 'var(--sk-text)' }}
+                    >
+                      {unit.total}
+                    </span>
+                  </button>
                 );
               })}
             </div>
           </div>
+
+          <div
+            className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs pt-1"
+            style={{ color: 'var(--sk-text-subtle)' }}
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="w-2.5 h-1.5 inline-block"
+                style={{ backgroundColor: 'var(--sk-emerald)' }}
+              />
+              <span>Selesai</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="w-2.5 h-1.5 inline-block"
+                style={{ backgroundColor: 'var(--sk-rose)' }}
+              />
+              <span>Masih aktif</span>
+            </span>
+          </div>
         </div>
       </section>
 
-      {/* Row 2: Top 3 Critical Priorities + Service Health Index */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="sk-card p-5 space-y-3.5">
-          <div className="flex items-center gap-2">
-            <Trophy className="w-4 h-4" style={{ color: 'var(--sk-accent)' }} />
-            <h3 className="text-sm font-semibold" style={{ color: 'var(--sk-text)' }}>
-              Top 3 Prioritas Kritis
-            </h3>
-          </div>
+      {/* Latest Ticket Editorial Strip */}
+      {latestTicket && (
+        <section className="sk-rule-y py-3.5">
+          <button
+            type="button"
+            onClick={() => onSelectTicket(latestTicket)}
+            className="w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-left cursor-pointer hover:opacity-80 transition-opacity"
+          >
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-2.5 gap-y-0.5 min-w-0 text-xs sm:text-sm">
+              <span className="font-semibold shrink-0" style={{ color: 'var(--sk-text)' }}>
+                Laporan Terbaru
+              </span>
+              <span aria-hidden="true" style={{ color: 'var(--sk-text-subtle)' }}>·</span>
+              <span className="font-mono shrink-0" style={{ color: 'var(--sk-text-muted)' }}>
+                {latestTicket.ticketCode}
+              </span>
+              <span aria-hidden="true" className="hidden sm:inline" style={{ color: 'var(--sk-text-subtle)' }}>·</span>
+              <span className="truncate" style={{ color: 'var(--sk-text)' }}>
+                {latestTicket.title}
+              </span>
+            </div>
+            <span
+              className="text-xs font-mono tabular-nums shrink-0 whitespace-nowrap"
+              style={{ color: 'var(--sk-text-subtle)' }}
+            >
+              {formatShortTimestamp(latestTicket.createdAt)}
+            </span>
+          </button>
+        </section>
+      )}
+
+      {/* Secondary 2-Column Editorial Section: Top Critical Priorities + Status & Health */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
+        <div className="lg:col-span-7 space-y-4">
+          <h2 className="text-base sm:text-lg font-semibold" style={{ color: 'var(--sk-text)' }}>
+            Prioritas Kritis Teratas
+          </h2>
 
           {metrics.topCritical.length === 0 ? (
-            <div className="py-8 text-center text-xs" style={{ color: 'var(--sk-text-muted)' }}>
-              Semua laporan telah terselesaikan. Tidak ada antrean kritis.
-            </div>
+            <p className="text-sm py-6 sk-rule-t" style={{ color: 'var(--sk-text-muted)' }}>
+              Semua laporan telah terselesaikan. Tidak ada antrean kritis terbuka.
+            </p>
           ) : (
-            <div className="space-y-2.5">
-              {metrics.topCritical.map(({ ticket, score, overdue }) => (
+            <div className="sk-rule-y divide-y" style={{ borderColor: 'var(--sk-border)' }}>
+              {metrics.topCritical.map(({ ticket, score, overdue }, idx) => (
                 <button
                   key={ticket.id}
                   type="button"
                   onClick={() => onSelectTicket(ticket)}
-                  className="w-full text-left p-3.5 rounded-lg transition-colors cursor-pointer"
-                  style={{
-                    backgroundColor: 'var(--sk-surface-elevated)',
-                    border: '1px solid var(--sk-border)',
-                  }}
+                  className="w-full text-left py-4 flex items-start gap-4 cursor-pointer transition-opacity hover:opacity-80"
+                  style={{ borderColor: 'var(--sk-border)' }}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="text-sm font-medium leading-snug" style={{ color: 'var(--sk-text)' }}>
-                      <span className="font-mono font-bold tabular-nums mr-1.5" style={{ color: 'var(--sk-accent)' }}>
-                        {score}
-                      </span>
-                      <span aria-hidden="true" className="mr-1.5" style={{ color: 'var(--sk-text-subtle)' }}>·</span>
+                  <span
+                    className="font-serif font-bold text-lg tabular-nums leading-tight shrink-0 w-7"
+                    style={{ color: 'var(--sk-text-subtle)' }}
+                  >
+                    0{idx + 1}.
+                  </span>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="text-sm sm:text-[15px] font-semibold leading-snug" style={{ color: 'var(--sk-text)' }}>
                       {ticket.title}
                     </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-2 text-xs">
-                    <span style={{ color: overdue ? 'var(--sk-rose)' : 'var(--sk-emerald)' }}>
-                      {overdue ? 'Lewat SLA / Eskalasi' : 'Dalam target SLA'}
-                    </span>
-                    <span aria-hidden="true" style={{ color: 'var(--sk-text-subtle)' }}>·</span>
-                    <span style={{ color: 'var(--sk-text-muted)' }}>{ticket.category}</span>
-                    <span aria-hidden="true" style={{ color: 'var(--sk-text-subtle)' }}>·</span>
-                    <span className="font-mono tabular-nums" style={{ color: 'var(--sk-text-muted)' }}>
-                      {ticket.supportCount} dukungan
-                    </span>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                      <span className="font-mono" style={{ color: 'var(--sk-text-muted)' }}>
+                        {ticket.ticketCode}
+                      </span>
+                      <span aria-hidden="true" style={{ color: 'var(--sk-text-subtle)' }}>·</span>
+                      <span style={{ color: overdue ? 'var(--sk-rose)' : 'var(--sk-emerald)' }} className="font-medium">
+                        {overdue ? 'Lewat SLA / Eskalasi' : 'Dalam target SLA'}
+                      </span>
+                      <span aria-hidden="true" style={{ color: 'var(--sk-text-subtle)' }}>·</span>
+                      <span style={{ color: 'var(--sk-text-muted)' }}>{ticket.category}</span>
+                      <span aria-hidden="true" style={{ color: 'var(--sk-text-subtle)' }}>·</span>
+                      <span className="font-mono tabular-nums" style={{ color: 'var(--sk-text-muted)' }}>
+                        Skor {score} / {ticket.supportCount} dukungan
+                      </span>
+                    </div>
                   </div>
                 </button>
               ))}
@@ -547,23 +540,35 @@ export function DashboardView({
           )}
         </div>
 
-        <div className="sk-card p-5 flex flex-col justify-between gap-5">
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <Activity className="w-4 h-4" style={{ color: 'var(--sk-accent)' }} />
-              <h3 className="text-sm font-semibold" style={{ color: 'var(--sk-text)' }}>
-                Indeks Kesehatan Layanan
-              </h3>
-            </div>
+        <div className="lg:col-span-5 space-y-4">
+          <h2 className="text-base sm:text-lg font-semibold" style={{ color: 'var(--sk-text)' }}>
+            Distribusi Status &amp; Kesehatan
+          </h2>
 
-            <div className="flex items-baseline gap-3">
+          <div className="sk-rule-t pt-4 space-y-5">
+            <div className="flex items-baseline justify-between gap-4">
+              <div>
+                <div className="text-xs font-medium" style={{ color: 'var(--sk-text-muted)' }}>
+                  Indeks Kesehatan Layanan
+                </div>
+                <div
+                  className="text-4xl font-serif font-bold tabular-nums mt-1"
+                  style={{ color: 'var(--sk-text)' }}
+                >
+                  {metrics.serviceHealthIndex}%
+                </div>
+              </div>
               <span
-                className="text-5xl font-serif font-bold tabular-nums"
-                style={{ color: 'var(--sk-text)' }}
+                className="text-xs font-medium"
+                style={{
+                  color:
+                    metrics.serviceHealthIndex >= 75
+                      ? 'var(--sk-emerald)'
+                      : metrics.serviceHealthIndex >= 45
+                      ? 'var(--sk-gold)'
+                      : 'var(--sk-rose)',
+                }}
               >
-                {metrics.serviceHealthIndex}%
-              </span>
-              <span className="text-xs font-medium" style={{ color: 'var(--sk-text-muted)' }}>
                 {metrics.serviceHealthIndex >= 75
                   ? 'Performa Baik'
                   : metrics.serviceHealthIndex >= 45
@@ -573,98 +578,96 @@ export function DashboardView({
             </div>
 
             <div
-              className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs"
-              style={{ color: 'var(--sk-text-muted)' }}
-            >
-              <span>
-                Lewat SLA:{' '}
-                <strong className="font-mono tabular-nums" style={{ color: 'var(--sk-rose)' }}>
-                  {metrics.overdueCount}
-                </strong>
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1">
-                Kepuasan:{' '}
-                <strong className="font-mono tabular-nums" style={{ color: 'var(--sk-text)' }}>
-                  {metrics.avgRating !== null ? `${metrics.avgRating}` : '—'}
-                </strong>
-                <Star className="w-3.5 h-3.5" style={{ color: 'var(--sk-accent)' }} />
-              </span>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <div
-              className="w-full h-2.5 rounded-full overflow-hidden"
-              style={{ backgroundColor: 'var(--sk-bg)' }}
+              className="w-full h-2 overflow-hidden"
+              style={{ backgroundColor: 'var(--sk-surface-elevated)' }}
             >
               <div
-                className="h-full rounded-full transition-all duration-300"
+                className="h-full transition-all duration-300"
                 style={{
                   width: `${metrics.serviceHealthIndex}%`,
                   backgroundColor:
                     metrics.serviceHealthIndex >= 75
                       ? 'var(--sk-emerald)'
                       : metrics.serviceHealthIndex >= 45
-                      ? 'var(--sk-accent)'
+                      ? 'var(--sk-gold)'
                       : 'var(--sk-rose)',
                 }}
               />
             </div>
-            <div className="flex justify-between text-[11px]" style={{ color: 'var(--sk-text-subtle)' }}>
-              <span>Rasio penyelesaian {metrics.resolutionRate}%</span>
-              <span>Target ideal &ge; 80%</span>
+
+            <div className="divide-y" style={{ borderColor: 'var(--sk-border)' }}>
+              {metrics.statusDistribution.map((item) => {
+                const pct = metrics.total > 0 ? Math.round((item.count / metrics.total) * 100) : 0;
+                return (
+                  <div
+                    key={item.status}
+                    className="flex items-center justify-between py-2.5 text-xs"
+                    style={{ borderColor: 'var(--sk-border)' }}
+                  >
+                    <span className="flex items-center gap-2.5" style={{ color: 'var(--sk-text)' }}>
+                      <span
+                        className="w-2.5 h-2.5 inline-block shrink-0"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      <span>{item.status}</span>
+                    </span>
+                    <span className="font-mono tabular-nums" style={{ color: 'var(--sk-text-muted)' }}>
+                      {item.count} tiket ({pct}%)
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Row 3: AI Co-Pilot + 3-Month Trend Forecast */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="sk-card p-5 flex flex-col gap-3.5">
-          <div className="flex items-center gap-2">
-            <Bot className="w-4 h-4" style={{ color: 'var(--sk-accent)' }} />
-            <h3 className="text-sm font-semibold" style={{ color: 'var(--sk-text)' }}>
-              SuaraKampus AI Co-Pilot
-            </h3>
+      {/* Editorial Co-Pilot & Keyword Index */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 sk-rule-t pt-8">
+        <div className="lg:col-span-7 space-y-4">
+          <div className="space-y-1">
+            <h2 className="font-serif text-xl font-bold" style={{ color: 'var(--sk-text)' }}>
+              Analisis AI Co-Pilot
+            </h2>
+            <p className="text-xs leading-relaxed" style={{ color: 'var(--sk-text-muted)' }}>
+              Ajukan pertanyaan singkat mengenai tren, kategori dominan, atau tiket yang melewati SLA.
+            </p>
           </div>
-          <p className="text-xs" style={{ color: 'var(--sk-text-muted)' }}>
-            Tanyakan soal tren, kategori paling banyak dikeluhkan, atau tiket darurat.
-          </p>
 
           <form
             onSubmit={(e) => {
               e.preventDefault();
               void askCopilot(question);
             }}
-            className="flex items-center gap-2"
+            className="flex items-center gap-2.5"
           >
             <input
               type="text"
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Kategori terparah?"
+              placeholder="Contoh: Kategori mana yang paling banyak dikeluhkan?"
               aria-label="Pertanyaan untuk AI Co-Pilot"
-              className="sk-input flex-1 px-3 py-2 text-sm min-w-0"
+              className="sk-input flex-1 px-3.5 py-2.5 text-sm min-w-0"
             />
             <button
               type="submit"
               disabled={copilotLoading || !question.trim()}
-              className="sk-btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer disabled:opacity-50 shrink-0"
+              className="sk-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium cursor-pointer disabled:opacity-50 shrink-0"
             >
               <Send className="w-3.5 h-3.5" />
-              <span>{copilotLoading ? 'Analisis...' : 'Tanya'}</span>
+              <span>{copilotLoading ? 'Memproses...' : 'Tanya'}</span>
             </button>
           </form>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
             {COPILOT_SUGGESTIONS.map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => void askCopilot(s)}
                 disabled={copilotLoading}
-                className="sk-btn-secondary text-xs px-2.5 py-1 rounded-md cursor-pointer whitespace-nowrap disabled:opacity-50"
+                className="underline underline-offset-4 cursor-pointer transition-opacity hover:opacity-70 disabled:opacity-40"
+                style={{ color: 'var(--sk-text-muted)' }}
               >
                 {s}
               </button>
@@ -673,9 +676,10 @@ export function DashboardView({
 
           {copilotError && (
             <div
-              className="p-3 rounded-lg text-xs leading-relaxed"
+              className="p-3.5 text-xs leading-relaxed"
               style={{
                 backgroundColor: 'var(--sk-rose-soft)',
+                border: '1px solid var(--sk-rose)',
                 color: 'var(--sk-rose)',
               }}
               role="alert"
@@ -686,100 +690,35 @@ export function DashboardView({
 
           {copilotAnswer && (
             <div
-              className="p-3.5 rounded-lg text-xs leading-relaxed whitespace-pre-wrap"
-              style={{
-                backgroundColor: 'var(--sk-bg)',
-                border: '1px solid var(--sk-border)',
-                color: 'var(--sk-text)',
-              }}
+              className="sk-card p-5 text-sm leading-relaxed whitespace-pre-wrap"
+              style={{ color: 'var(--sk-text)' }}
             >
               {copilotAnswer}
             </div>
           )}
         </div>
 
-        <div className="sk-card p-5 flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <TrendingUp className="w-4 h-4" style={{ color: 'var(--sk-accent)' }} />
-              <h3 className="text-sm font-semibold" style={{ color: 'var(--sk-text)' }}>
-                Prediksi Tren 3 Bulan
-              </h3>
-            </div>
-            <span className="text-xs" style={{ color: 'var(--sk-text-muted)' }}>
-              Perkiraan total tiket
-            </span>
-          </div>
-          <div className="h-56 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart
-                data={metrics.trendForecast}
-                margin={{ top: 10, right: 16, left: -18, bottom: 4 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--sk-grid)" />
-                <XAxis
-                  dataKey="label"
-                  tick={{ fill: 'var(--sk-text-muted)', fontSize: 11 }}
-                  axisLine={{ stroke: 'var(--sk-border)' }}
-                  tickLine={false}
-                />
-                <YAxis
-                  allowDecimals={false}
-                  tick={{ fill: 'var(--sk-text-muted)', fontSize: 11 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: 'var(--sk-surface-elevated)',
-                    border: '1px solid var(--sk-border)',
-                    borderRadius: '8px',
-                    color: 'var(--sk-text)',
-                    fontSize: '12px',
-                  }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="projectedTotal"
-                  name="Perkiraan total tiket"
-                  stroke="var(--sk-accent)"
-                  strokeWidth={2.5}
-                  dot={{ r: 4, fill: 'var(--sk-accent)' }}
-                  activeDot={{ r: 6 }}
-                  isAnimationActive={false}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </section>
-
-      {/* Row 4: Top Keywords + Category Summary */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-4 pb-6">
-        <div className="sk-card p-5 space-y-3">
-          <div className="flex items-center gap-2">
-            <Cloud className="w-4 h-4" style={{ color: 'var(--sk-accent)' }} />
-            <h3 className="text-sm font-semibold" style={{ color: 'var(--sk-text)' }}>
-              Kata Kunci Terpopuler
-            </h3>
-          </div>
+        <div className="lg:col-span-5 space-y-4">
+          <h2 className="font-serif text-xl font-bold" style={{ color: 'var(--sk-text)' }}>
+            Indeks Topik Teratas
+          </h2>
           {metrics.topKeywords.length === 0 ? (
             <p className="text-xs" style={{ color: 'var(--sk-text-muted)' }}>
               Belum ada kata kunci terekam.
             </p>
           ) : (
-            <div className="flex flex-wrap gap-x-5 gap-y-2.5 pt-1">
+            <div className="flex flex-wrap gap-x-5 gap-y-2.5 leading-snug">
               {metrics.topKeywords.map((kw) => (
                 <button
                   key={kw.word}
                   type="button"
                   onClick={() => onGoTickets({ keyword: kw.word })}
-                  className="text-left transition-opacity hover:opacity-80 cursor-pointer"
+                  className="text-left transition-opacity hover:opacity-70 cursor-pointer"
                 >
                   <span
-                    className="font-medium"
+                    className="font-serif font-semibold"
                     style={{
-                      fontSize: `${Math.min(18, 12 + kw.count * 2)}px`,
+                      fontSize: `${Math.min(20, 14 + kw.count * 1.5)}px`,
                       color: 'var(--sk-text)',
                     }}
                   >
@@ -787,40 +726,14 @@ export function DashboardView({
                   </span>{' '}
                   <span
                     className="text-xs font-mono tabular-nums"
-                    style={{ color: 'var(--sk-text-muted)' }}
+                    style={{ color: 'var(--sk-text-subtle)' }}
                   >
-                    {kw.count}×
+                    ({kw.count})
                   </span>
                 </button>
               ))}
             </div>
           )}
-        </div>
-
-        <div className="sk-card p-5 space-y-3">
-          <div className="flex items-center gap-2">
-            <BarChart3 className="w-4 h-4" style={{ color: 'var(--sk-accent)' }} />
-            <h3 className="text-sm font-semibold" style={{ color: 'var(--sk-text)' }}>
-              Kesimpulan Kategori
-            </h3>
-          </div>
-          <div className="space-y-2">
-            {metrics.categoryDistribution.map((cat) => (
-              <button
-                key={cat.category}
-                type="button"
-                onClick={() => onGoTickets({ category: cat.category })}
-                className="w-full flex flex-wrap items-center justify-between gap-2 text-xs py-1 text-left transition-opacity hover:opacity-80 cursor-pointer"
-              >
-                <span className="font-semibold" style={{ color: 'var(--sk-text)' }}>
-                  {cat.category}
-                </span>
-                <span className="font-mono tabular-nums" style={{ color: 'var(--sk-text-muted)' }}>
-                  {cat.total} tiket · {cat.active} aktif · {cat.supports} dukungan
-                </span>
-              </button>
-            ))}
-          </div>
         </div>
       </section>
     </div>

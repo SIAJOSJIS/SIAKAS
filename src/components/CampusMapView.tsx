@@ -11,11 +11,11 @@ interface CampusMapViewProps {
 }
 
 const FLOOR_COLORS = {
-  f4: '#E5D1A0', // Lantai 4 - champagne muda
-  f3: '#CFA24E', // Lantai 3 - emas hangat
-  f2: '#CBD5E1', // Lantai 2 - perak slate
-  f1: '#7587A8', // Lantai 1 - biru baja
-  wc: '#6FA6C4', // Toilet / WC - biru langit lembut
+  f4: '#D5C39A', // Lantai 4 - perkamen hangat
+  f3: '#8C6A2B', // Lantai 3 - perunggu antik
+  f2: '#8B95A5', // Lantai 2 - abu batu
+  f1: '#1E2A44', // Lantai 1 - navy kampus
+  wc: '#4B7A8C', // Toilet / WC - biru telaga redup
 };
 
 interface RoomBoxProps {
@@ -154,7 +154,7 @@ export function CampusMapView({
     const fill = isSelected
       ? 'var(--sk-surface-elevated)'
       : isCritical
-      ? 'rgba(251, 113, 133, 0.08)'
+      ? 'var(--sk-rose-soft)'
       : 'var(--sk-surface)';
 
     return {
@@ -172,26 +172,22 @@ export function CampusMapView({
   const tgr = getZoneVisual('blok-tenggara');
 
   return (
-    <div className="space-y-4 pb-6">
-      <section className="sk-card p-5 sm:p-6 space-y-4">
-        {/* Heading */}
-        <div className="space-y-1">
-          <h2 className="text-lg font-serif font-semibold flex items-center gap-2" style={{ color: 'var(--sk-text)' }}>
-            <MapIcon className="w-4 h-4" style={{ color: 'var(--sk-accent)' }} />
-            <span>Denah Kampus Universitas Komputama</span>
-          </h2>
-          <p className="text-xs" style={{ color: 'var(--sk-text-muted)' }}>
-            Pilih zona pada denah atau daftar peringkat untuk melihat ringkasan tiket aktif.
-          </p>
-        </div>
+    <div className="space-y-6 pb-8">
+      <div className="space-y-1.5">
+        <h1 className="font-serif text-3xl font-bold tracking-tight flex items-center gap-2.5" style={{ color: 'var(--sk-text)' }}>
+          <MapIcon className="w-6 h-6 shrink-0" style={{ color: 'var(--sk-text)' }} />
+          <span>Denah Kampus Universitas Komputama</span>
+        </h1>
+        <p className="text-sm" style={{ color: 'var(--sk-text-muted)' }}>
+          Pilih zona pada denah atau daftar peringkat untuk melihat ringkasan tiket aktif.
+        </p>
+      </div>
 
+      <section className="space-y-4">
         {/* Selected Zone Summary Bar */}
         <div
-          className="rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
-          style={{
-            backgroundColor: 'var(--sk-bg)',
-            border: '1px solid var(--sk-border)',
-          }}
+          className="sk-rule-y py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+          style={{ borderColor: 'var(--sk-border)' }}
         >
           <div className="space-y-1 min-w-0">
             <h3 className="text-sm sm:text-base font-semibold" style={{ color: 'var(--sk-text)' }}>
@@ -233,11 +229,7 @@ export function CampusMapView({
 
         {/* Pure Vector Interactive Floorplan SVG (no embedded photo) */}
         <div
-          className="rounded-xl p-3 sm:p-4 overflow-x-auto"
-          style={{
-            backgroundColor: 'var(--sk-bg)',
-            border: '1px solid var(--sk-border)',
-          }}
+          className="sk-card p-4 sm:p-5 overflow-x-auto"
         >
           <svg
             viewBox="0 0 1120 690"

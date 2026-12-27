@@ -63,9 +63,18 @@ export function TicketsView({
   const hasFilters = search.trim() !== '' || category !== 'all' || zoneId !== 'all' || status !== 'all';
 
   return (
-    <div className="space-y-4 pb-6">
+    <div className="space-y-6 pb-8">
+      <div className="space-y-1.5">
+        <h1 className="font-serif text-3xl font-bold tracking-tight" style={{ color: 'var(--sk-text)' }}>
+          Daftar Tiket Aspirasi
+        </h1>
+        <p className="text-sm" style={{ color: 'var(--sk-text-muted)' }}>
+          Telusuri seluruh laporan kampus berdasarkan kategori, zona gedung, atau status penanganan.
+        </p>
+      </div>
+
       {/* Filter Toolbar */}
-      <section className="sk-card p-4 space-y-3" aria-label="Filter daftar tiket">
+      <section className="sk-rule-y py-4 space-y-3" aria-label="Filter daftar tiket">
         <div className="flex flex-col md:flex-row gap-3">
           <div className="relative flex-1 min-w-0">
             <Search
@@ -118,7 +127,7 @@ export function TicketsView({
                   prev === 'newest' ? 'support' : prev === 'support' ? 'priority' : 'newest'
                 )
               }
-              className="sk-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer whitespace-nowrap"
+              className="sk-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium cursor-pointer whitespace-nowrap"
             >
               <ArrowUpDown className="w-3.5 h-3.5" />
               <span>
@@ -134,8 +143,7 @@ export function TicketsView({
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div
-            className="flex flex-wrap items-center gap-1 p-1 rounded-lg"
-            style={{ backgroundColor: 'var(--sk-bg)', border: '1px solid var(--sk-border)' }}
+            className="flex flex-wrap items-center gap-1"
             role="tablist"
             aria-label="Filter status tiket"
           >
@@ -148,10 +156,12 @@ export function TicketsView({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setStatus(tab)}
-                  className="px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer transition-colors whitespace-nowrap"
+                  className="px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors whitespace-nowrap"
                   style={{
-                    backgroundColor: active ? 'var(--sk-surface-elevated)' : 'transparent',
-                    color: active ? 'var(--sk-text)' : 'var(--sk-text-muted)',
+                    backgroundColor: active ? 'var(--sk-accent)' : 'transparent',
+                    color: active ? 'var(--sk-accent-ink)' : 'var(--sk-text-muted)',
+                    border: `1px solid ${active ? 'var(--sk-accent)' : 'transparent'}`,
+                    borderRadius: '2px',
                   }}
                 >
                   {tab === 'all' ? 'Semua' : tab}
@@ -202,7 +212,7 @@ export function TicketsView({
           </button>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="sk-rule-b divide-y" style={{ borderColor: 'var(--sk-border)' }}>
           {filtered.map((ticket) => {
             const overdue = isTicketOverdue(ticket);
             const statusColor =
@@ -211,20 +221,21 @@ export function TicketsView({
                 : ticket.status === 'Eskalasi'
                 ? 'var(--sk-rose)'
                 : ticket.status === 'Diproses'
-                ? 'var(--sk-accent)'
+                ? 'var(--sk-gold)'
                 : 'var(--sk-text-muted)';
             return (
               <article
                 key={ticket.id}
-                className="sk-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors"
+                className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                style={{ borderColor: 'var(--sk-border)' }}
               >
                 <button
                   type="button"
                   onClick={() => onSelectTicket(ticket)}
-                  className="flex-1 text-left min-w-0 space-y-1.5 cursor-pointer"
+                  className="flex-1 text-left min-w-0 space-y-1.5 cursor-pointer hover:opacity-80 transition-opacity"
                 >
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                    <span className="font-mono font-medium" style={{ color: 'var(--sk-accent)' }}>
+                    <span className="font-mono font-medium" style={{ color: 'var(--sk-text)' }}>
                       {ticket.ticketCode}
                     </span>
                     <span aria-hidden="true" style={{ color: 'var(--sk-text-subtle)' }}>·</span>
@@ -232,28 +243,28 @@ export function TicketsView({
                     <span aria-hidden="true" style={{ color: 'var(--sk-text-subtle)' }}>·</span>
                     <span style={{ color: 'var(--sk-text-muted)' }}>{ticket.zoneName}</span>
                     <span aria-hidden="true" style={{ color: 'var(--sk-text-subtle)' }}>·</span>
-                    <span style={{ color: statusColor }} className="font-medium">
+                    <span style={{ color: statusColor }} className="font-semibold">
                       {ticket.status}
                     </span>
                     {overdue && (
                       <>
                         <span aria-hidden="true" style={{ color: 'var(--sk-text-subtle)' }}>·</span>
-                        <span className="font-medium" style={{ color: 'var(--sk-rose)' }}>
+                        <span className="font-semibold" style={{ color: 'var(--sk-rose)' }}>
                           Lewat SLA
                         </span>
                       </>
                     )}
                   </div>
 
-                  <h3 className="text-sm sm:text-base font-semibold leading-snug" style={{ color: 'var(--sk-text)' }}>
+                  <h3 className="font-serif text-lg font-semibold leading-snug" style={{ color: 'var(--sk-text)' }}>
                     {ticket.title}
                   </h3>
 
-                  <p className="text-xs line-clamp-2 leading-relaxed" style={{ color: 'var(--sk-text-muted)' }}>
+                  <p className="text-xs sm:text-sm line-clamp-2 leading-relaxed max-w-3xl" style={{ color: 'var(--sk-text-muted)' }}>
                     {ticket.description}
                   </p>
 
-                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] pt-0.5" style={{ color: 'var(--sk-text-subtle)' }}>
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs pt-0.5" style={{ color: 'var(--sk-text-subtle)' }}>
                     <span>Prioritas {ticket.priority}</span>
                     <span aria-hidden="true">·</span>
                     <span>{ticket.assignedUnit}</span>
@@ -270,11 +281,12 @@ export function TicketsView({
                     onClick={() => onToggleSupport(ticket)}
                     aria-pressed={Boolean(ticket.supportedByMe)}
                     aria-label={`${ticket.supportedByMe ? 'Batalkan dukungan' : 'Dukung'} tiket ${ticket.ticketCode}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium cursor-pointer transition-colors"
                     style={{
-                      backgroundColor: ticket.supportedByMe ? 'var(--sk-accent)' : 'var(--sk-surface-elevated)',
+                      backgroundColor: ticket.supportedByMe ? 'var(--sk-accent)' : 'transparent',
                       color: ticket.supportedByMe ? 'var(--sk-accent-ink)' : 'var(--sk-text)',
-                      border: `1px solid ${ticket.supportedByMe ? 'var(--sk-accent)' : 'var(--sk-border)'}`,
+                      border: `1px solid ${ticket.supportedByMe ? 'var(--sk-accent)' : 'var(--sk-border-strong)'}`,
+                      borderRadius: '2px',
                     }}
                   >
                     <ThumbsUp className="w-3.5 h-3.5" />
