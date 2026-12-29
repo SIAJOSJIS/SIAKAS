@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CampusMapView } from './components/CampusMapView';
+import { CommandPalette } from './components/CommandPalette';
 import { DashboardView } from './components/DashboardView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ReportsView } from './components/ReportsView';
@@ -13,6 +14,7 @@ import { TopBar } from './components/TopBar';
 import { createSeedTickets } from './data/seed';
 import type {
   AppTheme,
+  FontPreset,
   NavView,
   Ticket,
   TicketCategory,
@@ -22,6 +24,7 @@ import type {
 
 const STORAGE_KEY_TICKETS = 'suarakampus_tickets_v2';
 const STORAGE_KEY_THEME = 'suarakampus_theme_v2';
+const STORAGE_KEY_FONT = 'suarakampus_font_v1';
 
 const LOCAL_STAFF_SESSION: UserSession = {
   uid: 'local-staff',
@@ -50,18 +53,36 @@ function loadInitialTickets(): Ticket[] {
 function loadInitialTheme(): AppTheme {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY_THEME);
-    if (raw === 'editorial' || raw === 'malam') return raw;
+    if (raw === 'editorial' || raw === 'kampus' || raw === 'malam') return raw;
   } catch {
     // ignore
   }
   return 'editorial';
 }
 
+function loadInitialFont(): FontPreset {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY_FONT);
+    if (raw === 'fraunces' || raw === 'bricolage' || raw === 'cormorant') return raw;
+  } catch {
+    // ignore
+  }
+  return 'fraunces';
+}
+
+interface ToastState {
+  message: string;
+  kind: 'info' | 'error';
+  onUndo?: () => void;
+}
+
 function AppContent() {
   const [activeView, setActiveView] = useState<NavView>('dashboard');
   const [theme, setTheme] = useState<AppTheme>(loadInitialTheme);
+  const [fontPreset, setFontPreset] = useState<FontPreset>(loadInitialFont);
   const [sidebarOpenMobile, setSidebarOpenMobile] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
 
   const [tickets, setTickets] = useState<Ticket[]>(loadInitialTickets);
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
@@ -70,18 +91,23 @@ function AppContent() {
     category: TicketCategory | 'all';
     keyword: string;
     zoneId: string | 'all';
+    status: TicketStatus | 'all';
+    overdueOnly: boolean;
     nonce: number;
-  }>({ category: 'all', keyword: '', zoneId: 'all', nonce: 0 });
+  }>({ category: 'all', keyword: '', zoneId: 'all', status: 'all', overdueOnly: false, nonce: 0 });
 
   const [user, setUser] = useState<UserSession | null>(null);
-  const [toast, setToast] = useState<{ message: string; kind: 'info' | 'error' } | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
 
-  const showToast = (message: string, kind: 'info' | 'error' = 'info') => {
-    setToast({ message, kind });
-    window.setTimeout(() => {
-      setToast((prev) => (prev?.message === message ? null : prev));
-    }, 3400);
-  };
+  const showToast = useCallback(
+    (message: string, kind: 'info' | 'error' = 'info', onUndo?: () => void) => {
+      setToast({ message, kind, onUndo });
+      window.setTimeout(() => {
+        setToast((prev) => (prev?.message === message ? null : prev));
+      }, onUndo ? 4800 : 3200);
+    },
+    []
+  );
 
   // Apply theme attribute to document root
   useEffect(() => {
@@ -98,6 +124,16 @@ function AppContent() {
     }
   }, [theme]);
 
+  // Apply font pairing attribute to document root
+  useEffect(() => {
+    document.documentElement.setAttribute('data-font', fontPreset);
+    try {
+      window.localStorage.setItem(STORAGE_KEY_FONT, fontPreset);
+    } catch {
+      // ignore
+    }
+  }, [fontPreset]);
+
   // Persist local tickets
   useEffect(() => {
     try {
@@ -107,7 +143,20 @@ function AppContent() {
     }
   }, [tickets]);
 
+  // Global keyboard shortcuts (Ctrl+K / Cmd+K)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const selectedTicket = tickets.find((t) => t.id === selectedTicketId) ?? null;
+  const openCount = tickets.filter((t) => t.status !== 'Selesai').length;
 
   const handleEnterStaffMode = () => {
     setUser(LOCAL_STAFF_SESSION);
@@ -158,6 +207,7 @@ function AppContent() {
     assignedUnit?: string,
     assignedStaffId?: string
   ) => {
+    const prevTicket = tickets.find((t) => t.id === ticketId);
     const nowIso = new Date().toISOString();
     setTickets((prev) =>
       prev.map((t) =>
@@ -172,7 +222,24 @@ function AppContent() {
           : t
       )
     );
-    showToast(`Status tiket diperbarui menjadi ${status}.`);
+
+    if (prevTicket) {
+      showToast(`Status ${prevTicket.ticketCode} diubah ke ${status}.`, 'info', () => {
+        setTickets((prev) => prev.map((t) => (t.id === ticketId ? prevTicket : t)));
+        setToast(null);
+      });
+    }
+  };
+
+  const handleDeleteTicket = (ticketId: string) => {
+    const target = tickets.find((t) => t.id === ticketId);
+    if (!target) return;
+    setTickets((prev) => prev.filter((t) => t.id !== ticketId));
+    setSelectedTicketId(null);
+    showToast(`Tiket ${target.ticketCode} dihapus.`, 'info', () => {
+      setTickets((prev) => [target, ...prev]);
+      setToast(null);
+    });
   };
 
   const handleAddComment = async (ticketId: string, message: string) => {
@@ -201,11 +268,15 @@ function AppContent() {
     category?: TicketCategory | 'all';
     keyword?: string;
     zoneId?: string | 'all';
+    status?: TicketStatus | 'all';
+    overdueOnly?: boolean;
   }) => {
     setTicketFilterPreset({
       category: filter?.category ?? 'all',
       keyword: filter?.keyword ?? '',
       zoneId: filter?.zoneId ?? 'all',
+      status: filter?.status ?? 'all',
+      overdueOnly: filter?.overdueOnly ?? false,
       nonce: Date.now(),
     });
     setActiveView('tickets');
@@ -221,10 +292,13 @@ function AppContent() {
         onSelectView={setActiveView}
         theme={theme}
         onSelectTheme={setTheme}
+        fontPreset={fontPreset}
+        onSelectFont={setFontPreset}
         isOpenMobile={sidebarOpenMobile}
         onCloseMobile={() => setSidebarOpenMobile(false)}
         isCollapsed={sidebarCollapsed}
         ticketCount={tickets.length}
+        openCount={openCount}
       />
 
       <div className="flex-1 flex flex-col min-w-0">
@@ -232,6 +306,7 @@ function AppContent() {
           activeView={activeView}
           onToggleMobileMenu={() => setSidebarOpenMobile(true)}
           onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+          onOpenCommand={() => setCommandOpen(true)}
           user={user}
           authLoading={false}
           onSignIn={handleEnterStaffMode}
@@ -241,7 +316,7 @@ function AppContent() {
         />
 
         <main className="flex-1 px-5 sm:px-8 lg:px-10 py-6 overflow-y-auto">
-          <div className="max-w-[1280px] mx-auto w-full">
+          <div key={activeView} className="max-w-[1280px] mx-auto w-full sk-animate-view">
             {activeView === 'dashboard' && (
               <DashboardView
                 tickets={tickets}
@@ -267,8 +342,11 @@ function AppContent() {
                 initialCategory={ticketFilterPreset.category}
                 initialKeyword={ticketFilterPreset.keyword}
                 initialZoneId={ticketFilterPreset.zoneId}
+                initialStatus={ticketFilterPreset.status}
+                initialOverdueOnly={ticketFilterPreset.overdueOnly}
                 onSelectTicket={(t) => setSelectedTicketId(t.id)}
                 onToggleSupport={handleToggleSupport}
+                onUpdateStatus={handleUpdateStatus}
                 onGoSubmit={() => setActiveView('submit')}
               />
             )}
@@ -301,23 +379,52 @@ function AppContent() {
         onClose={() => setSelectedTicketId(null)}
         onToggleSupport={handleToggleSupport}
         onUpdateStatus={handleUpdateStatus}
+        onDeleteTicket={handleDeleteTicket}
         onAddComment={handleAddComment}
         onRateTicket={handleRateTicket}
+        onCopyCode={(code) => showToast(`Kode ${code} disalin ke clipboard.`)}
+      />
+
+      <CommandPalette
+        open={commandOpen}
+        onClose={() => setCommandOpen(false)}
+        tickets={tickets}
+        theme={theme}
+        fontPreset={fontPreset}
+        onSelectView={setActiveView}
+        onSelectTicket={(t) => setSelectedTicketId(t.id)}
+        onSelectTheme={(nextTheme) => {
+          setTheme(nextTheme);
+          showToast(`Tema diubah ke ${nextTheme === 'editorial' ? 'Kertas' : nextTheme === 'kampus' ? 'Kampus' : 'Malam'}.`);
+        }}
+        onSelectFont={(nextFont) => {
+          setFontPreset(nextFont);
+          showToast(`Gaya huruf diubah ke ${nextFont === 'fraunces' ? 'Fraunces & Plus Jakarta' : nextFont === 'bricolage' ? 'Bricolage & DM Sans' : 'Cormorant & Manrope'}.`);
+        }}
       />
 
       {toast && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 right-6 z-50 px-4 py-2.5 text-xs font-medium no-print"
+          className="fixed bottom-6 right-6 z-50 px-4 py-2.5 text-xs font-medium flex items-center gap-3 sk-animate-modal no-print"
           style={{
             backgroundColor: toast.kind === 'error' ? 'var(--sk-rose)' : 'var(--sk-accent)',
             color: toast.kind === 'error' ? '#f7f5f0' : 'var(--sk-accent-ink)',
             border: `1px solid ${toast.kind === 'error' ? 'var(--sk-rose)' : 'var(--sk-accent)'}`,
-            borderRadius: '2px',
+            borderRadius: 'var(--sk-radius)',
           }}
         >
-          {toast.message}
+          <span>{toast.message}</span>
+          {toast.onUndo && (
+            <button
+              type="button"
+              onClick={toast.onUndo}
+              className="underline underline-offset-2 font-semibold cursor-pointer hover:opacity-80"
+            >
+              Urungkan
+            </button>
+          )}
         </div>
       )}
     </div>

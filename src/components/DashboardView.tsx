@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { Ticket, TicketCategory } from '../types';
+import type { Ticket, TicketCategory, TicketStatus } from '../types';
 import {
   computeDashboardMetrics,
   formatShortTimestamp,
@@ -19,7 +19,12 @@ import {
 interface DashboardViewProps {
   tickets: Ticket[];
   onGoSubmit: () => void;
-  onGoTickets: (filter?: { category?: TicketCategory | 'all'; keyword?: string }) => void;
+  onGoTickets: (filter?: {
+    category?: TicketCategory | 'all';
+    keyword?: string;
+    status?: TicketStatus | 'all';
+    overdueOnly?: boolean;
+  }) => void;
   onSelectTicket: (ticket: Ticket) => void;
 }
 
@@ -149,71 +154,91 @@ export function DashboardView({
 
   return (
     <div className="space-y-8 pb-10">
-      {/* Top 4-column typographic KPI strip separated by vertical hairlines */}
+      {/* Top 4-column interactive typographic KPI strip separated by vertical hairlines */}
       <section
         aria-label="Indikator kinerja utama"
         className="sk-rule-y grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x"
         style={{ borderColor: 'var(--sk-border)' }}
       >
-        <div
-          className="px-4 py-6 text-center"
+        <button
+          type="button"
+          onClick={() => onGoTickets({ status: 'all' })}
+          className="px-4 py-6 text-center sk-hover-row cursor-pointer group focus-visible:outline-none focus-visible:ring-2"
           style={{ borderColor: 'var(--sk-border)' }}
         >
-          <div className="text-xs font-medium tracking-wide" style={{ color: 'var(--sk-text-muted)' }}>
+          <div className="text-xs font-medium tracking-wide transition-colors" style={{ color: 'var(--sk-text-muted)' }}>
             Total Laporan
           </div>
           <div
-            className="text-4xl sm:text-[42px] font-serif font-bold tabular-nums leading-none mt-2.5"
+            className="text-4xl sm:text-[42px] font-serif font-bold tabular-nums leading-none mt-2.5 transition-transform duration-150 group-hover:-translate-y-0.5"
             style={{ color: 'var(--sk-text)' }}
           >
             {metrics.total}
           </div>
-        </div>
+          <div className="text-[11px] mt-2 opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: 'var(--sk-text-subtle)' }}>
+            Lihat semua tiket
+          </div>
+        </button>
 
-        <div
-          className="px-4 py-6 text-center"
+        <button
+          type="button"
+          onClick={() => onGoTickets({ status: 'Selesai' })}
+          className="px-4 py-6 text-center sk-hover-row cursor-pointer group focus-visible:outline-none focus-visible:ring-2"
           style={{ borderColor: 'var(--sk-border)' }}
         >
-          <div className="text-xs font-medium tracking-wide" style={{ color: 'var(--sk-text-muted)' }}>
+          <div className="text-xs font-medium tracking-wide transition-colors" style={{ color: 'var(--sk-text-muted)' }}>
             Tingkat Penyelesaian
           </div>
           <div
-            className="text-4xl sm:text-[42px] font-serif font-bold tabular-nums leading-none mt-2.5"
-            style={{ color: 'var(--sk-text)' }}
+            className="text-4xl sm:text-[42px] font-serif font-bold tabular-nums leading-none mt-2.5 transition-transform duration-150 group-hover:-translate-y-0.5"
+            style={{ color: 'var(--sk-emerald)' }}
           >
             {exactResolutionPct}%
           </div>
-        </div>
+          <div className="text-[11px] mt-2 opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: 'var(--sk-text-subtle)' }}>
+            Filter tiket selesai
+          </div>
+        </button>
 
-        <div
-          className="px-4 py-6 text-center"
+        <button
+          type="button"
+          onClick={() => onGoTickets({ status: 'Selesai' })}
+          className="px-4 py-6 text-center sk-hover-row cursor-pointer group focus-visible:outline-none focus-visible:ring-2"
           style={{ borderColor: 'var(--sk-border)' }}
         >
-          <div className="text-xs font-medium tracking-wide" style={{ color: 'var(--sk-text-muted)' }}>
+          <div className="text-xs font-medium tracking-wide transition-colors" style={{ color: 'var(--sk-text-muted)' }}>
             Indeks Kepuasan
           </div>
           <div
-            className="text-4xl sm:text-[42px] font-serif font-bold tabular-nums leading-none mt-2.5"
+            className="text-4xl sm:text-[42px] font-serif font-bold tabular-nums leading-none mt-2.5 transition-transform duration-150 group-hover:-translate-y-0.5"
             style={{ color: 'var(--sk-text)' }}
           >
             {metrics.avgRating !== null ? `${metrics.avgRating}/5` : '—'}
           </div>
-        </div>
+          <div className="text-[11px] mt-2 opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: 'var(--sk-text-subtle)' }}>
+            Beri nilai tiket selesai
+          </div>
+        </button>
 
-        <div
-          className="px-4 py-6 text-center"
+        <button
+          type="button"
+          onClick={() => onGoTickets({ overdueOnly: true })}
+          className="px-4 py-6 text-center sk-hover-row cursor-pointer group focus-visible:outline-none focus-visible:ring-2"
           style={{ borderColor: 'var(--sk-border)' }}
         >
-          <div className="text-xs font-medium tracking-wide" style={{ color: 'var(--sk-text-muted)' }}>
+          <div className="text-xs font-medium tracking-wide transition-colors" style={{ color: 'var(--sk-text-muted)' }}>
             Melewati SLA
           </div>
           <div
-            className="text-4xl sm:text-[42px] font-serif font-bold tabular-nums leading-none mt-2.5"
+            className="text-4xl sm:text-[42px] font-serif font-bold tabular-nums leading-none mt-2.5 transition-transform duration-150 group-hover:-translate-y-0.5"
             style={{ color: metrics.overdueCount > 0 ? 'var(--sk-rose)' : 'var(--sk-text)' }}
           >
             {metrics.overdueCount}
           </div>
-        </div>
+          <div className="text-[11px] mt-2 opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: 'var(--sk-text-subtle)' }}>
+            Filter lewat SLA
+          </div>
+        </button>
       </section>
 
       {/* Editorial Masthead Headline & Single Dominant CTA */}
@@ -269,10 +294,10 @@ export function DashboardView({
               {chartMode === 'trend' ? 'Performa Penyelesaian' : 'Proyeksi Tren 3 Bulan'}
             </h2>
             <div
-              className="inline-flex p-0.5"
+              className="inline-flex p-0.5 gap-0.5"
               style={{
                 border: '1px solid var(--sk-border)',
-                borderRadius: '2px',
+                borderRadius: 'var(--sk-radius)',
               }}
               role="group"
               aria-label="Pilih jenis grafik"
@@ -385,8 +410,8 @@ export function DashboardView({
                     key={unit.category}
                     type="button"
                     onClick={() => onGoTickets({ category: unit.category })}
-                    className="w-full grid grid-cols-[1.2fr_1.1fr_0.7fr] gap-3 py-3.5 items-center text-left transition-colors cursor-pointer hover:opacity-80"
-                    style={{ borderColor: 'var(--sk-border)' }}
+                    className="w-full grid grid-cols-[1.2fr_1.1fr_0.7fr] gap-3 py-3.5 px-2 -mx-2 items-center text-left sk-hover-row cursor-pointer"
+                    style={{ borderColor: 'var(--sk-border)', borderRadius: '4px' }}
                   >
                     <span
                       className="text-sm font-medium truncate"
@@ -505,8 +530,8 @@ export function DashboardView({
                   key={ticket.id}
                   type="button"
                   onClick={() => onSelectTicket(ticket)}
-                  className="w-full text-left py-4 flex items-start gap-4 cursor-pointer transition-opacity hover:opacity-80"
-                  style={{ borderColor: 'var(--sk-border)' }}
+                  className="w-full text-left py-4 px-2 -mx-2 flex items-start gap-4 cursor-pointer sk-hover-row"
+                  style={{ borderColor: 'var(--sk-border)', borderRadius: '4px' }}
                 >
                   <span
                     className="font-serif font-bold text-lg tabular-nums leading-tight shrink-0 w-7"
@@ -599,22 +624,24 @@ export function DashboardView({
               {metrics.statusDistribution.map((item) => {
                 const pct = metrics.total > 0 ? Math.round((item.count / metrics.total) * 100) : 0;
                 return (
-                  <div
+                  <button
                     key={item.status}
-                    className="flex items-center justify-between py-2.5 text-xs"
-                    style={{ borderColor: 'var(--sk-border)' }}
+                    type="button"
+                    onClick={() => onGoTickets({ status: item.status })}
+                    className="w-full flex items-center justify-between py-2.5 px-2 -mx-2 text-xs sk-hover-row cursor-pointer"
+                    style={{ borderColor: 'var(--sk-border)', borderRadius: '4px' }}
                   >
                     <span className="flex items-center gap-2.5" style={{ color: 'var(--sk-text)' }}>
                       <span
                         className="w-2.5 h-2.5 inline-block shrink-0"
-                        style={{ backgroundColor: item.color }}
+                        style={{ backgroundColor: item.color, borderRadius: '2px' }}
                       />
-                      <span>{item.status}</span>
+                      <span className="font-medium">{item.status}</span>
                     </span>
                     <span className="font-mono tabular-nums" style={{ color: 'var(--sk-text-muted)' }}>
                       {item.count} tiket ({pct}%)
                     </span>
-                  </div>
+                  </button>
                 );
               })}
             </div>

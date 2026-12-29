@@ -1,5 +1,5 @@
 import { Check, Copy, Download, Printer } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { Ticket } from '../types';
 import {
   buildExecutiveSummaryText,
@@ -13,12 +13,18 @@ interface ReportsViewProps {
 
 export function ReportsView({ tickets }: ReportsViewProps) {
   const [copied, setCopied] = useState(false);
-  const metrics = computeDashboardMetrics(tickets);
-  const summaryText = buildExecutiveSummaryText(tickets, metrics);
+  const [previewMode, setPreviewMode] = useState<'summary' | 'csv' | 'json'>('summary');
+  const metrics = useMemo(() => computeDashboardMetrics(tickets), [tickets]);
+  const summaryText = useMemo(() => buildExecutiveSummaryText(tickets, metrics), [tickets, metrics]);
+  const csvText = useMemo(() => ticketsToCsv(tickets), [tickets]);
+  const jsonText = useMemo(() => JSON.stringify(tickets, null, 2), [tickets]);
+
+  const activePreview =
+    previewMode === 'summary' ? summaryText : previewMode === 'csv' ? csvText : jsonText;
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(summaryText);
+      await navigator.clipboard.writeText(activePreview);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2200);
     } catch {
@@ -45,28 +51,28 @@ export function ReportsView({ tickets }: ReportsViewProps) {
               Ringkasan Laporan Eksekutif
             </h1>
             <p className="text-sm" style={{ color: 'var(--sk-text-muted)' }}>
-              Bagikan rekap aspirasi ke pimpinan kampus, BEM, atau ekspor untuk arsip rapat evaluasi.
+              Pratinjau, salin, atau ekspor rekap aspirasi ke pimpinan kampus dan arsip rapat evaluasi.
             </p>
           </div>
           <div className="flex flex-wrap gap-2 no-print">
             <button
               type="button"
               onClick={() => void handleCopy()}
-              className="sk-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+              className="sk-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold cursor-pointer"
             >
               {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copied ? 'Tersalin' : 'Salin Ringkasan'}</span>
+              <span>{copied ? 'Tersalin' : `Salin ${previewMode === 'summary' ? 'Ringkasan' : previewMode.toUpperCase()}`}</span>
             </button>
             <button
               type="button"
               onClick={() =>
                 downloadFile(
-                  ticketsToCsv(tickets),
+                  csvText,
                   `suarakampus-laporan-${new Date().toISOString().slice(0, 10)}.csv`,
                   'text/csv;charset=utf-8;'
                 )
               }
-              className="sk-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium cursor-pointer"
+              className="sk-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Unduh CSV</span>
@@ -75,12 +81,12 @@ export function ReportsView({ tickets }: ReportsViewProps) {
               type="button"
               onClick={() =>
                 downloadFile(
-                  JSON.stringify(tickets, null, 2),
+                  jsonText,
                   `suarakampus-data-${new Date().toISOString().slice(0, 10)}.json`,
                   'application/json'
                 )
               }
-              className="sk-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium cursor-pointer"
+              className="sk-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Unduh JSON</span>
@@ -88,7 +94,7 @@ export function ReportsView({ tickets }: ReportsViewProps) {
             <button
               type="button"
               onClick={() => window.print()}
-              className="sk-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium cursor-pointer"
+              className="sk-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Cetak PDF</span>
@@ -96,12 +102,52 @@ export function ReportsView({ tickets }: ReportsViewProps) {
           </div>
         </div>
 
-        <pre
-          className="sk-card p-6 text-xs sm:text-[13px] font-mono leading-relaxed whitespace-pre-wrap overflow-x-auto"
-          style={{ color: 'var(--sk-text)' }}
-        >
-          {summaryText}
-        </pre>
+        <div className="space-y-3">
+          <div
+            className="inline-flex p-0.5 gap-0.5 no-print"
+            style={{
+              backgroundColor: 'var(--sk-surface)',
+              border: '1px solid var(--sk-border)',
+              borderRadius: 'var(--sk-radius)',
+            }}
+            role="tablist"
+            aria-label="Pilih format pratinjau laporan"
+          >
+            {(
+              [
+                { id: 'summary', label: 'Ringkasan' },
+                { id: 'csv', label: 'Pratinjau CSV' },
+                { id: 'json', label: 'Pratinjau JSON' },
+              ] as const
+            ).map((tab) => {
+              const active = previewMode === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setPreviewMode(tab.id)}
+                  className="px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors whitespace-nowrap"
+                  style={{
+                    backgroundColor: active ? 'var(--sk-accent)' : 'transparent',
+                    color: active ? 'var(--sk-accent-ink)' : 'var(--sk-text-muted)',
+                    borderRadius: '4px',
+                  }}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <pre
+            className="sk-card p-6 text-xs sm:text-[13px] font-mono leading-relaxed whitespace-pre-wrap overflow-x-auto max-h-[380px] overflow-y-auto"
+            style={{ color: 'var(--sk-text)' }}
+          >
+            {activePreview}
+          </pre>
+        </div>
       </section>
 
       <section className="space-y-3 overflow-x-auto">
@@ -120,7 +166,11 @@ export function ReportsView({ tickets }: ReportsViewProps) {
           </thead>
           <tbody>
             {metrics.categoryDistribution.map((row) => (
-              <tr key={row.category} style={{ borderBottom: '1px solid var(--sk-border)' }}>
+              <tr
+                key={row.category}
+                className="sk-hover-row"
+                style={{ borderBottom: '1px solid var(--sk-border)' }}
+              >
                 <td className="py-2.5 px-2 font-medium" style={{ color: 'var(--sk-text)' }}>
                   {row.category}
                 </td>

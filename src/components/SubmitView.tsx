@@ -152,14 +152,14 @@ export function SubmitView({
             <button
               type="button"
               onClick={() => onSelectTicket(createdTicket)}
-              className="sk-btn-primary px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer"
+              className="sk-btn-primary px-4 py-2 text-sm font-semibold cursor-pointer"
             >
               Lihat Detail Tiket
             </button>
             <button
               type="button"
               onClick={onGoTickets}
-              className="sk-btn-secondary inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer"
+              className="sk-btn-secondary inline-flex items-center gap-2 px-4 py-2 text-sm font-medium cursor-pointer"
             >
               <ClipboardList className="w-4 h-4" />
               <span>Buka Daftar Tiket</span>
@@ -167,7 +167,7 @@ export function SubmitView({
             <button
               type="button"
               onClick={() => setCreatedTicket(null)}
-              className="sk-btn-secondary px-4 py-2 rounded-lg text-sm font-medium cursor-pointer"
+              className="sk-btn-secondary px-4 py-2 text-sm font-medium cursor-pointer"
             >
               Kirim Laporan Lain
             </button>
@@ -299,7 +299,7 @@ export function SubmitView({
                           : 'var(--sk-accent)'
                         : 'var(--sk-border)'
                     }`,
-                    borderRadius: '2px',
+                    borderRadius: 'var(--sk-radius)',
                   }}
                 >
                   {p}
@@ -370,7 +370,7 @@ export function SubmitView({
           <button
             type="submit"
             disabled={submitting}
-            className="sk-btn-primary px-6 py-2.5 rounded-lg text-sm font-semibold cursor-pointer disabled:opacity-60"
+            className="sk-btn-primary px-6 py-2.5 text-sm font-semibold cursor-pointer disabled:opacity-60"
           >
             {submitting ? 'Mengirim...' : 'Kirim Aspirasi Sekarang'}
           </button>

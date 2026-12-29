@@ -2,66 +2,117 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Playfair Display", Georgia, serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--sk-font-sans);
+  --font-serif: var(--sk-font-display);
+  --font-mono: var(--sk-font-mono);
 }
 
-/* Editorial Academic — Warm Ivory Paper (Default) */
+/* Font Pairings (strictly 2+1 rule per active pairing) */
+:root,
+[data-font="fraunces"] {
+  --sk-font-display: "Fraunces", Georgia, serif;
+  --sk-font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --sk-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+[data-font="bricolage"] {
+  --sk-font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --sk-font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --sk-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+[data-font="cormorant"] {
+  --sk-font-display: "Cormorant Garamond", Georgia, serif;
+  --sk-font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --sk-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Theme 1: Kertas — Editorial Academic Ivory & Navy (Default) */
 :root,
 [data-theme="editorial"] {
-  --sk-bg: #f7f5f0;
-  --sk-sidebar: #efece4;
+  --sk-bg: #f6f3ed;
+  --sk-sidebar: #ede8df;
   --sk-surface: #fbf9f5;
-  --sk-surface-elevated: #e8e3d7;
-  --sk-border: #ddd8ce;
-  --sk-border-strong: #b6afa0;
-  --sk-text: #1e2a44;
-  --sk-text-muted: #4b5260;
-  --sk-text-subtle: #6b655a;
-  --sk-accent: #1e2a44;
-  --sk-accent-hover: #141d30;
-  --sk-accent-ink: #f7f5f0;
-  --sk-accent-soft: rgba(30, 42, 68, 0.08);
-  --sk-emerald: #2d6a4f;
-  --sk-emerald-soft: rgba(45, 106, 79, 0.1);
-  --sk-rose: #8c2d38;
-  --sk-rose-soft: rgba(140, 45, 56, 0.1);
-  --sk-gold: #8c6a2b;
-  --sk-gold-soft: rgba(140, 106, 43, 0.1);
-  --sk-navy-band: #1e2a44;
-  --sk-forest-band: #2d6a4f;
-  --sk-burgundy-band: #8c2d38;
-  --sk-chart-muted: #6b655a;
-  --sk-grid: rgba(30, 42, 68, 0.1);
+  --sk-surface-elevated: #e6dfd2;
+  --sk-border: #dad2c4;
+  --sk-border-strong: #b4a996;
+  --sk-text: #18233a;
+  --sk-text-muted: #4a5262;
+  --sk-text-subtle: #6a6357;
+  --sk-accent: #18233a;
+  --sk-accent-hover: #0f1727;
+  --sk-accent-ink: #f6f3ed;
+  --sk-accent-soft: rgba(24, 35, 58, 0.08);
+  --sk-emerald: #1f684c;
+  --sk-emerald-soft: rgba(31, 104, 76, 0.11);
+  --sk-rose: #9a2f3d;
+  --sk-rose-soft: rgba(154, 47, 61, 0.1);
+  --sk-gold: #8c621c;
+  --sk-gold-soft: rgba(140, 98, 28, 0.12);
+  --sk-navy-band: #18233a;
+  --sk-forest-band: #1f684c;
+  --sk-burgundy-band: #9a2f3d;
+  --sk-chart-muted: #6a6357;
+  --sk-grid: rgba(24, 35, 58, 0.09);
+  --sk-radius: 6px;
 }
 
-/* Editorial Academic — Malam (Dark Reading Room Companion) */
+/* Theme 2: Kampus — Crisp Civic Slate & Teal */
+[data-theme="kampus"] {
+  --sk-bg: #f3f6f7;
+  --sk-sidebar: #e9eef0;
+  --sk-surface: #ffffff;
+  --sk-surface-elevated: #e1e8eb;
+  --sk-border: #cfd9dd;
+  --sk-border-strong: #9cb0b8;
+  --sk-text: #0f242c;
+  --sk-text-muted: #415861;
+  --sk-text-subtle: #5d737c;
+  --sk-accent: #0f4c5c;
+  --sk-accent-hover: #0a3642;
+  --sk-accent-ink: #ffffff;
+  --sk-accent-soft: rgba(15, 76, 92, 0.09);
+  --sk-emerald: #157347;
+  --sk-emerald-soft: rgba(21, 115, 71, 0.11);
+  --sk-rose: #b02a37;
+  --sk-rose-soft: rgba(176, 42, 55, 0.1);
+  --sk-gold: #9a6700;
+  --sk-gold-soft: rgba(154, 103, 0, 0.12);
+  --sk-navy-band: #0f4c5c;
+  --sk-forest-band: #157347;
+  --sk-burgundy-band: #b02a37;
+  --sk-chart-muted: #5d737c;
+  --sk-grid: rgba(15, 36, 44, 0.09);
+  --sk-radius: 6px;
+}
+
+/* Theme 3: Malam — Warm Dark Reading Room */
 [data-theme="malam"] {
-  --sk-bg: #151922;
-  --sk-sidebar: #11151d;
-  --sk-surface: #1b202b;
-  --sk-surface-elevated: #232a38;
-  --sk-border: rgba(235, 229, 217, 0.14);
-  --sk-border-strong: rgba(213, 193, 152, 0.42);
+  --sk-bg: #12161f;
+  --sk-sidebar: #0e121a;
+  --sk-surface: #181e29;
+  --sk-surface-elevated: #212938;
+  --sk-border: rgba(235, 229, 217, 0.13);
+  --sk-border-strong: rgba(216, 194, 150, 0.4);
   --sk-text: #f2ede3;
-  --sk-text-muted: #c2bcb0;
-  --sk-text-subtle: #968f82;
-  --sk-accent: #d8c296;
-  --sk-accent-hover: #e5d2ac;
-  --sk-accent-ink: #151922;
-  --sk-accent-soft: rgba(216, 194, 150, 0.14);
-  --sk-emerald: #6db391;
-  --sk-emerald-soft: rgba(109, 179, 145, 0.16);
-  --sk-rose: #d97c85;
-  --sk-rose-soft: rgba(217, 124, 133, 0.16);
-  --sk-gold: #d8c296;
-  --sk-gold-soft: rgba(216, 194, 150, 0.14);
-  --sk-navy-band: #2b3c60;
-  --sk-forest-band: #367859;
-  --sk-burgundy-band: #9e3d49;
+  --sk-text-muted: #c6bfb3;
+  --sk-text-subtle: #999284;
+  --sk-accent: #dfc594;
+  --sk-accent-hover: #ebd5ab;
+  --sk-accent-ink: #12161f;
+  --sk-accent-soft: rgba(223, 197, 148, 0.15);
+  --sk-emerald: #6bc098;
+  --sk-emerald-soft: rgba(107, 192, 152, 0.16);
+  --sk-rose: #e3828c;
+  --sk-rose-soft: rgba(227, 130, 140, 0.16);
+  --sk-gold: #e0b96e;
+  --sk-gold-soft: rgba(224, 185, 110, 0.15);
+  --sk-navy-band: #314873;
+  --sk-forest-band: #35805e;
+  --sk-burgundy-band: #a6414e;
   --sk-chart-muted: #a69f92;
-  --sk-grid: rgba(235, 229, 217, 0.1);
+  --sk-grid: rgba(235, 229, 217, 0.09);
+  --sk-radius: 6px;
 }
 
 html,
@@ -71,25 +122,59 @@ body,
   margin: 0;
   background-color: var(--sk-bg);
   color: var(--sk-text);
-  font-family: var(--font-sans);
+  font-family: var(--sk-font-sans);
   -webkit-font-smoothing: antialiased;
+  transition: background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Optical compensation for dark mode typography */
+.dark body {
+  letter-spacing: 0.008em;
+}
+
+[data-font="cormorant"] h1,
+[data-font="cormorant"] h2,
+[data-font="cormorant"] h3 {
+  letter-spacing: -0.01em;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Flat editorial paper surface with hairline rule and zero drop shadow */
+/* Flat editorial paper surface with hairline rule (single elevation) */
 .sk-card {
   background-color: var(--sk-surface);
   border: 1px solid var(--sk-border);
-  border-radius: 2px;
+  border-radius: var(--sk-radius);
+  transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sk-card-interactive {
+  background-color: var(--sk-surface);
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-radius);
+  transition: border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sk-card-interactive:hover {
+  border-color: var(--sk-border-strong);
+  transform: translateY(-1px);
+}
+
+.sk-card-interactive:active {
+  transform: translateY(0);
 }
 
 .sk-card-elevated {
   background-color: var(--sk-surface-elevated);
   border: 1px solid var(--sk-border);
-  border-radius: 2px;
+  border-radius: var(--sk-radius);
 }
 
 .sk-rule-t {
@@ -109,8 +194,9 @@ body,
   background-color: var(--sk-surface);
   border: 1px solid var(--sk-border);
   color: var(--sk-text);
-  border-radius: 2px;
-  transition: border-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: var(--sk-radius);
+  transition: border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .sk-input:focus {
@@ -123,26 +209,125 @@ body,
   background-color: var(--sk-accent);
   color: var(--sk-accent-ink);
   border: 1px solid var(--sk-accent);
-  border-radius: 2px;
-  transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1), opacity 160ms ease;
+  border-radius: var(--sk-radius);
+  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 150ms ease;
 }
 
-.sk-btn-primary:hover {
+.sk-btn-primary:hover:not(:disabled) {
   background-color: var(--sk-accent-hover);
   border-color: var(--sk-accent-hover);
+  transform: translateY(-0.5px);
+}
+
+.sk-btn-primary:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 .sk-btn-secondary {
   background-color: transparent;
   color: var(--sk-text);
   border: 1px solid var(--sk-border-strong);
-  border-radius: 2px;
-  transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms ease;
+  border-radius: var(--sk-radius);
+  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.sk-btn-secondary:hover {
+.sk-btn-secondary:hover:not(:disabled) {
   background-color: var(--sk-surface-elevated);
   border-color: var(--sk-accent);
+}
+
+.sk-btn-secondary:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+/* Smooth compositor-only animations */
+@keyframes sk-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sk-slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes sk-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sk-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.sk-animate-view {
+  animation: sk-fade-up 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.sk-animate-drawer {
+  animation: sk-slide-in-right 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.sk-animate-modal {
+  animation: sk-modal-in 170ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.sk-animate-pop {
+  animation: sk-pop 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sk-hover-row {
+  transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sk-hover-row:hover {
+  background-color: var(--sk-accent-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-animate-view,
+  .sk-animate-drawer,
+  .sk-animate-modal,
+  .sk-animate-pop,
+  .sk-card-interactive,
+  .sk-btn-primary,
+  .sk-btn-secondary,
+  html,
+  body,
+  #root {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* Custom subtle scrollbars */
@@ -154,14 +339,14 @@ body,
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(30, 42, 68, 0.22);
-  border-radius: 2px;
+  background: rgba(24, 35, 58, 0.22);
+  border-radius: 3px;
 }
 .dark ::-webkit-scrollbar-thumb {
   background: rgba(235, 229, 217, 0.22);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(30, 42, 68, 0.38);
+  background: rgba(24, 35, 58, 0.38);
 }
 .dark ::-webkit-scrollbar-thumb:hover {
   background: rgba(235, 229, 217, 0.38);

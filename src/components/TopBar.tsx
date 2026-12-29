@@ -1,4 +1,4 @@
-import { Bell, LogOut, Menu, PanelLeft } from 'lucide-react';
+import { Bell, LogOut, Menu, PanelLeft, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { NavView, Ticket, UserSession } from '../types';
 import { formatShortTimestamp, isTicketOverdue } from '../utils/analytics';
@@ -7,6 +7,7 @@ interface TopBarProps {
   activeView: NavView;
   onToggleMobileMenu: () => void;
   onToggleCollapse: () => void;
+  onOpenCommand: () => void;
   user: UserSession | null;
   authLoading: boolean;
   onSignIn: () => void;
@@ -29,6 +30,7 @@ export function TopBar({
   activeView,
   onToggleMobileMenu,
   onToggleCollapse,
+  onOpenCommand,
   user,
   authLoading,
   onSignIn,
@@ -61,15 +63,15 @@ export function TopBar({
         borderBottom: '1px solid var(--sk-border)',
       }}
     >
-      {/* Signature Editorial Academic tri-color institutional band */}
-      <div className="flex h-[5px] w-full" aria-hidden="true">
-        <div className="w-[58%]" style={{ backgroundColor: 'var(--sk-navy-band)' }} />
-        <div className="w-[21%]" style={{ backgroundColor: 'var(--sk-forest-band)' }} />
-        <div className="w-[21%]" style={{ backgroundColor: 'var(--sk-burgundy-band)' }} />
+      {/* Signature tri-color institutional band */}
+      <div className="flex h-[4px] w-full" aria-hidden="true">
+        <div className="w-[58%] transition-colors duration-200" style={{ backgroundColor: 'var(--sk-navy-band)' }} />
+        <div className="w-[21%] transition-colors duration-200" style={{ backgroundColor: 'var(--sk-forest-band)' }} />
+        <div className="w-[21%] transition-colors duration-200" style={{ backgroundColor: 'var(--sk-burgundy-band)' }} />
       </div>
 
       {/* Single-row flat header */}
-      <div className="flex items-center justify-between gap-4 px-5 sm:px-8 lg:px-10 h-[63px]">
+      <div className="flex items-center justify-between gap-4 px-5 sm:px-8 lg:px-10 h-[64px]">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
@@ -78,7 +80,7 @@ export function TopBar({
             style={{
               color: 'var(--sk-text)',
               border: '1px solid var(--sk-border)',
-              borderRadius: '2px',
+              borderRadius: 'var(--sk-radius)',
             }}
             aria-label="Buka menu navigasi"
           >
@@ -87,27 +89,54 @@ export function TopBar({
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="hidden lg:inline-flex p-1.5 shrink-0 cursor-pointer transition-colors"
+            className="hidden lg:inline-flex p-1.5 shrink-0 cursor-pointer transition-colors hover:opacity-75"
             style={{ color: 'var(--sk-text-muted)' }}
             aria-label="Ciutkan atau lebarkan sidebar"
           >
             <PanelLeft className="w-4 h-4" />
           </button>
           <span
-            className="text-xs sm:text-sm font-medium tracking-wide truncate whitespace-nowrap"
+            className="text-xs sm:text-sm font-medium truncate whitespace-nowrap"
             style={{ color: 'var(--sk-text-muted)' }}
           >
             {VIEW_TITLES[activeView]}
           </span>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          {/* Quick Command Palette Trigger */}
+          <button
+            type="button"
+            onClick={onOpenCommand}
+            className="inline-flex items-center gap-2 px-3 py-1.5 text-xs cursor-pointer transition-colors whitespace-nowrap shrink-0"
+            style={{
+              backgroundColor: 'var(--sk-surface)',
+              color: 'var(--sk-text-muted)',
+              border: '1px solid var(--sk-border)',
+              borderRadius: 'var(--sk-radius)',
+            }}
+            aria-label="Buka pencarian cepat (Ctrl+K)"
+          >
+            <Search className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Cari cepat</span>
+            <kbd
+              className="hidden md:inline font-mono text-[10px] px-1.5 py-0.5"
+              style={{
+                backgroundColor: 'var(--sk-surface-elevated)',
+                color: 'var(--sk-text-subtle)',
+                borderRadius: '3px',
+              }}
+            >
+              Ctrl K
+            </kbd>
+          </button>
+
           {/* Notification bell */}
           <div className="relative" ref={popoverRef}>
             <button
               type="button"
               onClick={() => setNotifOpen((prev) => !prev)}
-              className="relative p-2 cursor-pointer transition-colors"
+              className="relative p-2 cursor-pointer transition-opacity hover:opacity-75"
               style={{ color: 'var(--sk-text)' }}
               aria-label={`Notifikasi prioritas (${urgentItems.length} laporan)`}
               aria-expanded={notifOpen}
@@ -128,7 +157,7 @@ export function TopBar({
 
             {notifOpen && (
               <div
-                className="sk-card absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden z-50"
+                className="sk-card sk-animate-modal absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden z-50"
                 role="dialog"
                 aria-label="Daftar notifikasi prioritas"
               >
@@ -163,8 +192,7 @@ export function TopBar({
                           onSelectTicket(ticket);
                           setNotifOpen(false);
                         }}
-                        className="w-full text-left px-4 py-3 transition-colors cursor-pointer hover:opacity-85"
-                        style={{ backgroundColor: 'transparent' }}
+                        className="w-full text-left px-4 py-3 sk-hover-row cursor-pointer"
                       >
                         <div className="flex items-center justify-between gap-2 text-xs">
                           <span className="font-mono font-medium" style={{ color: 'var(--sk-text)' }}>

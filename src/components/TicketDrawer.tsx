@@ -1,4 +1,4 @@
-import { MessageSquare, Send, Star, ThumbsUp, X } from 'lucide-react';
+import { Check, Copy, MessageSquare, Send, Star, ThumbsUp, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { STAFF_MEMBERS } from '../data/seed';
 import type { Ticket, TicketStatus, UserSession } from '../types';
@@ -14,8 +14,10 @@ interface TicketDrawerProps {
   onClose: () => void;
   onToggleSupport: (ticket: Ticket) => void;
   onUpdateStatus: (ticketId: string, status: TicketStatus, assignedUnit?: string, assignedStaffId?: string) => void;
+  onDeleteTicket: (ticketId: string) => void;
   onAddComment: (ticketId: string, message: string) => Promise<void>;
   onRateTicket: (ticketId: string, rating: number) => void;
+  onCopyCode: (code: string) => void;
 }
 
 const STATUS_OPTIONS: TicketStatus[] = ['Menunggu', 'Diproses', 'Eskalasi', 'Selesai'];
@@ -26,21 +28,47 @@ export function TicketDrawer({
   onClose,
   onToggleSupport,
   onUpdateStatus,
+  onDeleteTicket,
   onAddComment,
   onRateTicket,
+  onCopyCode,
 }: TicketDrawerProps) {
   const [comment, setComment] = useState('');
   const [sending, setSending] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     setComment('');
+    setCopied(false);
+    setConfirmDelete(false);
   }, [ticket?.id]);
+
+  useEffect(() => {
+    if (!ticket) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [ticket, onClose]);
 
   if (!ticket) return null;
 
   const overdue = isTicketOverdue(ticket);
   const score = computePriorityScore(ticket);
   const canManage = user?.role === 'admin' || !user; // allow interactive preview in local mode
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(ticket.ticketCode);
+      setCopied(true);
+      onCopyCode(ticket.ticketCode);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
 
   const handleCommentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,14 +84,19 @@ export function TicketDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={`Detail tiket ${ticket.ticketCode}`}>
+    <div
+      className="fixed inset-0 z-50 flex justify-end"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Detail tiket ${ticket.ticketCode}`}
+    >
       <div
-        className="fixed inset-0 bg-black/60"
+        className="fixed inset-0 bg-black/55 backdrop-blur-[1px]"
         onClick={onClose}
         aria-hidden="true"
       />
       <div
-        className="relative w-full max-w-lg h-full flex flex-col z-10 overflow-hidden"
+        className="sk-animate-drawer relative w-full max-w-lg h-full flex flex-col z-10 overflow-hidden"
         style={{
           backgroundColor: 'var(--sk-sidebar)',
           borderLeft: '1px solid var(--sk-border)',
@@ -76,9 +109,16 @@ export function TicketDrawer({
         >
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-x-2 text-xs">
-              <span className="font-mono font-semibold" style={{ color: 'var(--sk-accent)' }}>
-                {ticket.ticketCode}
-              </span>
+              <button
+                type="button"
+                onClick={() => void handleCopy()}
+                className="inline-flex items-center gap-1 font-mono font-semibold cursor-pointer hover:opacity-75 transition-opacity"
+                style={{ color: 'var(--sk-accent)' }}
+                title="Salin kode tiket"
+              >
+                <span>{ticket.ticketCode}</span>
+                {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+              </button>
               <span aria-hidden="true" style={{ color: 'var(--sk-text-subtle)' }}>·</span>
               <span style={{ color: overdue ? 'var(--sk-rose)' : 'var(--sk-emerald)' }} className="font-medium">
                 {overdue ? 'Lewat SLA' : `SLA ${ticket.slaHours}j`}
@@ -96,12 +136,12 @@ export function TicketDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 shrink-0 cursor-pointer"
+            className="p-2 shrink-0 cursor-pointer transition-opacity hover:opacity-75"
             style={{
               backgroundColor: 'transparent',
               color: 'var(--sk-text-muted)',
               border: '1px solid var(--sk-border)',
-              borderRadius: '2px',
+              borderRadius: 'var(--sk-radius)',
             }}
             aria-label="Tutup detail tiket"
           >
@@ -116,21 +156,21 @@ export function TicketDrawer({
           </p>
 
           <dl className="grid grid-cols-2 gap-3 text-xs">
-            <div className="p-3 rounded-lg" style={{ backgroundColor: 'var(--sk-bg)', border: '1px solid var(--sk-border)' }}>
+            <div className="sk-card p-3">
               <dt style={{ color: 'var(--sk-text-subtle)' }}>Kategori</dt>
               <dd className="font-semibold mt-1" style={{ color: 'var(--sk-text)' }}>{ticket.category}</dd>
             </div>
-            <div className="p-3 rounded-lg" style={{ backgroundColor: 'var(--sk-bg)', border: '1px solid var(--sk-border)' }}>
+            <div className="sk-card p-3">
               <dt style={{ color: 'var(--sk-text-subtle)' }}>Lokasi</dt>
               <dd className="font-semibold mt-1" style={{ color: 'var(--sk-text)' }}>{ticket.zoneName}</dd>
             </div>
-            <div className="p-3 rounded-lg" style={{ backgroundColor: 'var(--sk-bg)', border: '1px solid var(--sk-border)' }}>
+            <div className="sk-card p-3">
               <dt style={{ color: 'var(--sk-text-subtle)' }}>Prioritas</dt>
               <dd className="font-semibold mt-1" style={{ color: ticket.priority === 'Darurat' ? 'var(--sk-rose)' : 'var(--sk-text)' }}>
                 {ticket.priority}
               </dd>
             </div>
-            <div className="p-3 rounded-lg" style={{ backgroundColor: 'var(--sk-bg)', border: '1px solid var(--sk-border)' }}>
+            <div className="sk-card p-3">
               <dt style={{ color: 'var(--sk-text-subtle)' }}>Pelapor</dt>
               <dd className="font-semibold mt-1" style={{ color: 'var(--sk-text)' }}>{ticket.reporterLabel}</dd>
             </div>
@@ -146,7 +186,7 @@ export function TicketDrawer({
                 backgroundColor: ticket.supportedByMe ? 'var(--sk-accent)' : 'transparent',
                 color: ticket.supportedByMe ? 'var(--sk-accent-ink)' : 'var(--sk-text)',
                 border: `1px solid ${ticket.supportedByMe ? 'var(--sk-accent)' : 'var(--sk-border-strong)'}`,
-                borderRadius: '2px',
+                borderRadius: 'var(--sk-radius)',
               }}
             >
               <ThumbsUp className="w-3.5 h-3.5" />
@@ -160,13 +200,44 @@ export function TicketDrawer({
 
           {/* Disposition & Status Controls */}
           {canManage && (
-            <div
-              className="p-4 rounded-lg space-y-3"
-              style={{ backgroundColor: 'var(--sk-surface)', border: '1px solid var(--sk-border)' }}
-            >
-              <div className="text-xs font-semibold" style={{ color: 'var(--sk-text)' }}>
-                Status &amp; Disposisi Unit
+            <div className="sk-card p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-semibold" style={{ color: 'var(--sk-text)' }}>
+                  Status &amp; Disposisi Unit
+                </div>
+                {confirmDelete ? (
+                  <div className="flex items-center gap-2 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => onDeleteTicket(ticket.id)}
+                      className="font-semibold cursor-pointer"
+                      style={{ color: 'var(--sk-rose)' }}
+                    >
+                      Ya, hapus
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(false)}
+                      className="cursor-pointer"
+                      style={{ color: 'var(--sk-text-muted)' }}
+                    >
+                      Batal
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(true)}
+                    className="inline-flex items-center gap-1 text-[11px] cursor-pointer transition-opacity hover:opacity-75"
+                    style={{ color: 'var(--sk-text-subtle)' }}
+                    aria-label="Hapus tiket"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Hapus</span>
+                  </button>
+                )}
               </div>
+
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                 {STATUS_OPTIONS.map((st) => {
                   const active = ticket.status === st;
@@ -181,7 +252,7 @@ export function TicketDrawer({
                         backgroundColor: active ? 'var(--sk-accent)' : 'transparent',
                         color: active ? 'var(--sk-accent-ink)' : 'var(--sk-text-muted)',
                         border: `1px solid ${active ? 'var(--sk-accent)' : 'var(--sk-border)'}`,
-                        borderRadius: '2px',
+                        borderRadius: 'var(--sk-radius)',
                       }}
                     >
                       {st}
@@ -218,8 +289,12 @@ export function TicketDrawer({
           {/* Satisfaction Rating when resolved */}
           {ticket.status === 'Selesai' && (
             <div
-              className="p-4 rounded-lg space-y-2"
-              style={{ backgroundColor: 'var(--sk-emerald-soft)', border: '1px solid var(--sk-border)' }}
+              className="p-4 space-y-2"
+              style={{
+                backgroundColor: 'var(--sk-emerald-soft)',
+                border: '1px solid var(--sk-border)',
+                borderRadius: 'var(--sk-radius)',
+              }}
             >
               <div className="text-xs font-semibold" style={{ color: 'var(--sk-emerald)' }}>
                 Beri Nilai Kepuasan Penanganan
@@ -231,7 +306,7 @@ export function TicketDrawer({
                     type="button"
                     onClick={() => onRateTicket(ticket.id, star)}
                     aria-label={`Beri rating ${star} dari 5`}
-                    className="p-1 cursor-pointer"
+                    className="p-1 cursor-pointer transition-transform hover:scale-110"
                   >
                     <Star
                       className="w-5 h-5"
@@ -265,14 +340,7 @@ export function TicketDrawer({
             ) : (
               <div className="space-y-2.5">
                 {ticket.comments.map((cm) => (
-                  <div
-                    key={cm.id}
-                    className="p-3 rounded-lg space-y-1"
-                    style={{
-                      backgroundColor: 'var(--sk-bg)',
-                      border: '1px solid var(--sk-border)',
-                    }}
-                  >
+                  <div key={cm.id} className="sk-card p-3 space-y-1">
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="font-semibold" style={{ color: 'var(--sk-text)' }}>
                         {cm.authorName}
@@ -305,7 +373,7 @@ export function TicketDrawer({
               <button
                 type="submit"
                 disabled={sending || comment.trim().length < 2}
-                className="sk-btn-primary inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-50"
+                className="sk-btn-primary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold cursor-pointer disabled:opacity-50"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Kirim</span>

@@ -37,7 +37,7 @@ export function StaffView({ tickets, onFilterByCategory }: StaffViewProps) {
               : 'var(--sk-rose)';
 
           return (
-            <article key={member.id} className="sk-card p-6 flex flex-col justify-between gap-4">
+            <article key={member.id} className="sk-card-interactive p-6 flex flex-col justify-between gap-4">
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">

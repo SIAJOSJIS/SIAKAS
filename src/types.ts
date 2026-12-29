@@ -1,4 +1,6 @@
-export type AppTheme = 'editorial' | 'malam';
+export type AppTheme = 'editorial' | 'kampus' | 'malam';
+
+export type FontPreset = 'fraunces' | 'bricolage' | 'cormorant';
 
 export type NavView =
   | 'dashboard'

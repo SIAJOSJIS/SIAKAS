@@ -30,7 +30,10 @@ interface RoomBoxProps {
   strokeWidth: number;
   fill: string;
   fontSize?: number;
+  floorKey?: 'f4' | 'f3' | 'f2' | 'f1' | 'wc';
+  dimmed?: boolean;
   onSelect: (zoneId: string) => void;
+  onHover?: (label: string | null, zoneId: string) => void;
 }
 
 function RoomBox({
@@ -45,13 +48,17 @@ function RoomBox({
   strokeWidth,
   fill,
   fontSize = 14,
+  dimmed = false,
   onSelect,
+  onHover,
 }: RoomBoxProps) {
   return (
     <g
       onClick={() => onSelect(zoneId)}
-      style={{ cursor: 'pointer' }}
-      className="transition-opacity hover:opacity-90"
+      onMouseEnter={() => onHover?.(label, zoneId)}
+      onMouseLeave={() => onHover?.(null, zoneId)}
+      style={{ cursor: 'pointer', opacity: dimmed ? 0.3 : 1, transition: 'opacity 160ms ease' }}
+      className="hover:opacity-90"
     >
       <rect
         x={x}
@@ -94,6 +101,8 @@ export function CampusMapView({
   onGoTicketsByZone,
 }: CampusMapViewProps) {
   const [selectedZoneId, setSelectedZoneId] = useState<string>('area-tengah');
+  const [floorFilter, setFloorFilter] = useState<'all' | 'f4' | 'f3' | 'f2' | 'f1' | 'wc'>('all');
+  const [hoveredRoom, setHoveredRoom] = useState<{ label: string; zoneId: string } | null>(null);
 
   const zoneMap = useMemo(() => {
     const result = new Map<
@@ -173,14 +182,57 @@ export function CampusMapView({
 
   return (
     <div className="space-y-6 pb-8">
-      <div className="space-y-1.5">
-        <h1 className="font-serif text-3xl font-bold tracking-tight flex items-center gap-2.5" style={{ color: 'var(--sk-text)' }}>
-          <MapIcon className="w-6 h-6 shrink-0" style={{ color: 'var(--sk-text)' }} />
-          <span>Denah Kampus Universitas Komputama</span>
-        </h1>
-        <p className="text-sm" style={{ color: 'var(--sk-text-muted)' }}>
-          Pilih zona pada denah atau daftar peringkat untuk melihat ringkasan tiket aktif.
-        </p>
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <h1 className="font-serif text-3xl font-bold tracking-tight flex items-center gap-2.5" style={{ color: 'var(--sk-text)' }}>
+            <MapIcon className="w-6 h-6 shrink-0" style={{ color: 'var(--sk-text)' }} />
+            <span>Denah Kampus Universitas Komputama</span>
+          </h1>
+          <p className="text-sm" style={{ color: 'var(--sk-text-muted)' }}>
+            Arahkan kursor ke ruangan, sorot per lantai, atau klik zona untuk melihat daftar tiket.
+          </p>
+        </div>
+
+        {/* Interactive floor filter */}
+        <div
+          className="flex flex-wrap items-center gap-1 p-1 self-start md:self-auto"
+          style={{
+            backgroundColor: 'var(--sk-surface)',
+            border: '1px solid var(--sk-border)',
+            borderRadius: 'var(--sk-radius)',
+          }}
+          role="group"
+          aria-label="Sorot lantai kampus"
+        >
+          {(
+            [
+              { id: 'all', label: 'Semua' },
+              { id: 'f4', label: 'Lt. 4' },
+              { id: 'f3', label: 'Lt. 3' },
+              { id: 'f2', label: 'Lt. 2' },
+              { id: 'f1', label: 'Lt. 1' },
+              { id: 'wc', label: 'Toilet' },
+            ] as const
+          ).map((f) => {
+            const active = floorFilter === f.id;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setFloorFilter(f.id)}
+                aria-pressed={active}
+                className="px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors whitespace-nowrap"
+                style={{
+                  backgroundColor: active ? 'var(--sk-accent)' : 'transparent',
+                  color: active ? 'var(--sk-accent-ink)' : 'var(--sk-text-muted)',
+                  borderRadius: '4px',
+                }}
+              >
+                {f.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <section className="space-y-4">
@@ -192,6 +244,11 @@ export function CampusMapView({
           <div className="space-y-1 min-w-0">
             <h3 className="text-sm sm:text-base font-semibold" style={{ color: 'var(--sk-text)' }}>
               {selectedZone.name}
+              {hoveredRoom && (
+                <span className="ml-2 text-xs font-normal" style={{ color: 'var(--sk-text-subtle)' }}>
+                  · Sorot: {hoveredRoom.label}
+                </span>
+              )}
             </h3>
             <p className="text-xs" style={{ color: 'var(--sk-text-muted)' }}>
               {selectedZone.description}
@@ -300,31 +357,31 @@ export function CampusMapView({
             </text>
 
             {/* --- GEDUNG UTAMA LT. 4 (Teori 1-4) --- */}
-            <RoomBox x={100} y={36} w={212} h={50} label="R. Teori 1 (1 TIA)" stripeColor={FLOOR_COLORS.f4} zoneId="gedung-utama-34" {...gu34} onSelect={setSelectedZoneId} />
-            <RoomBox x={316} y={36} w={212} h={50} label="R. Teori 2 (1 TEKIN)" stripeColor={FLOOR_COLORS.f4} zoneId="gedung-utama-34" {...gu34} onSelect={setSelectedZoneId} />
-            <RoomBox x={606} y={36} w={224} h={50} label="R. Teori 3 / PODCAST" stripeColor={FLOOR_COLORS.f4} zoneId="gedung-utama-34" {...gu34} onSelect={setSelectedZoneId} />
-            <RoomBox x={834} y={36} w={224} h={50} label="R. Teori 4 (3 SIA)" stripeColor={FLOOR_COLORS.f4} zoneId="gedung-utama-34" {...gu34} onSelect={setSelectedZoneId} />
+            <RoomBox x={100} y={36} w={212} h={50} label="R. Teori 1 (1 TIA)" stripeColor={FLOOR_COLORS.f4} zoneId="gedung-utama-34" {...gu34} dimmed={floorFilter !== 'all' && floorFilter !== 'f4'} onSelect={setSelectedZoneId} onHover={(l, z) => setHoveredRoom(l ? { label: l, zoneId: z } : null)} />
+            <RoomBox x={316} y={36} w={212} h={50} label="R. Teori 2 (1 TEKIN)" stripeColor={FLOOR_COLORS.f4} zoneId="gedung-utama-34" {...gu34} dimmed={floorFilter !== 'all' && floorFilter !== 'f4'} onSelect={setSelectedZoneId} onHover={(l, z) => setHoveredRoom(l ? { label: l, zoneId: z } : null)} />
+            <RoomBox x={606} y={36} w={224} h={50} label="R. Teori 3 / PODCAST" stripeColor={FLOOR_COLORS.f4} zoneId="gedung-utama-34" {...gu34} dimmed={floorFilter !== 'all' && floorFilter !== 'f4'} onSelect={setSelectedZoneId} onHover={(l, z) => setHoveredRoom(l ? { label: l, zoneId: z } : null)} />
+            <RoomBox x={834} y={36} w={224} h={50} label="R. Teori 4 (3 SIA)" stripeColor={FLOOR_COLORS.f4} zoneId="gedung-utama-34" {...gu34} dimmed={floorFilter !== 'all' && floorFilter !== 'f4'} onSelect={setSelectedZoneId} onHover={(l, z) => setHoveredRoom(l ? { label: l, zoneId: z } : null)} />
 
             {/* --- GEDUNG UTAMA LT. 3 --- */}
-            <RoomBox x={100} y={90} w={212} h={50} label="R. LAB 1" stripeColor={FLOOR_COLORS.f3} zoneId="gedung-utama-34" {...gu34} onSelect={setSelectedZoneId} />
-            <RoomBox x={316} y={90} w={212} h={50} label="R. DOSEN" stripeColor={FLOOR_COLORS.f3} zoneId="gedung-utama-34" {...gu34} onSelect={setSelectedZoneId} />
-            <RoomBox x={606} y={90} w={224} h={50} label="R. FAKULTAS S&T" stripeColor={FLOOR_COLORS.f3} zoneId="gedung-utama-34" {...gu34} onSelect={setSelectedZoneId} />
-            <RoomBox x={834} y={90} w={224} h={50} label="R. Teori 5 (5 TIA)" stripeColor={FLOOR_COLORS.f3} zoneId="gedung-utama-34" {...gu34} onSelect={setSelectedZoneId} />
+            <RoomBox x={100} y={90} w={212} h={50} label="R. LAB 1" stripeColor={FLOOR_COLORS.f3} zoneId="gedung-utama-34" {...gu34} dimmed={floorFilter !== 'all' && floorFilter !== 'f3'} onSelect={setSelectedZoneId} onHover={(l, z) => setHoveredRoom(l ? { label: l, zoneId: z } : null)} />
+            <RoomBox x={316} y={90} w={212} h={50} label="R. DOSEN" stripeColor={FLOOR_COLORS.f3} zoneId="gedung-utama-34" {...gu34} dimmed={floorFilter !== 'all' && floorFilter !== 'f3'} onSelect={setSelectedZoneId} onHover={(l, z) => setHoveredRoom(l ? { label: l, zoneId: z } : null)} />
+            <RoomBox x={606} y={90} w={224} h={50} label="R. FAKULTAS S&T" stripeColor={FLOOR_COLORS.f3} zoneId="gedung-utama-34" {...gu34} dimmed={floorFilter !== 'all' && floorFilter !== 'f3'} onSelect={setSelectedZoneId} onHover={(l, z) => setHoveredRoom(l ? { label: l, zoneId: z } : null)} />
+            <RoomBox x={834} y={90} w={224} h={50} label="R. Teori 5 (5 TIA)" stripeColor={FLOOR_COLORS.f3} zoneId="gedung-utama-34" {...gu34} dimmed={floorFilter !== 'all' && floorFilter !== 'f3'} onSelect={setSelectedZoneId} onHover={(l, z) => setHoveredRoom(l ? { label: l, zoneId: z } : null)} />
 
             {/* --- GEDUNG UTAMA LT. 2 --- */}
-            <RoomBox x={100} y={144} w={212} h={50} label="R. LEMBAGA" stripeColor={FLOOR_COLORS.f2} zoneId="gedung-utama-12" {...gu12} onSelect={setSelectedZoneId} />
-            <RoomBox x={316} y={144} w={212} h={50} label="R. ADMINISTRASI" stripeColor={FLOOR_COLORS.f2} zoneId="gedung-utama-12" {...gu12} onSelect={setSelectedZoneId} />
-            <RoomBox x={606} y={144} w={224} h={50} label="R. FAKULTAS A.I & P.S" stripeColor={FLOOR_COLORS.f2} zoneId="gedung-utama-12" {...gu12} onSelect={setSelectedZoneId} />
-            <RoomBox x={834} y={144} w={224} h={50} label="R. DOSEN" stripeColor={FLOOR_COLORS.f2} zoneId="gedung-utama-12" {...gu12} onSelect={setSelectedZoneId} />
+            <RoomBox x={100} y={144} w={212} h={50} label="R. LEMBAGA" stripeColor={FLOOR_COLORS.f2} zoneId="gedung-utama-12" {...gu12} dimmed={floorFilter !== 'all' && floorFilter !== 'f2'} onSelect={setSelectedZoneId} onHover={(l, z) => setHoveredRoom(l ? { label: l, zoneId: z } : null)} />
+            <RoomBox x={316} y={144} w={212} h={50} label="R. ADMINISTRASI" stripeColor={FLOOR_COLORS.f2} zoneId="gedung-utama-12" {...gu12} dimmed={floorFilter !== 'all' && floorFilter !== 'f2'} onSelect={setSelectedZoneId} onHover={(l, z) => setHoveredRoom(l ? { label: l, zoneId: z } : null)} />
+            <RoomBox x={606} y={144} w={224} h={50} label="R. FAKULTAS A.I & P.S" stripeColor={FLOOR_COLORS.f2} zoneId="gedung-utama-12" {...gu12} dimmed={floorFilter !== 'all' && floorFilter !== 'f2'} onSelect={setSelectedZoneId} onHover={(l, z) => setHoveredRoom(l ? { label: l, zoneId: z } : null)} />
+            <RoomBox x={834} y={144} w={224} h={50} label="R. DOSEN" stripeColor={FLOOR_COLORS.f2} zoneId="gedung-utama-12" {...gu12} dimmed={floorFilter !== 'all' && floorFilter !== 'f2'} onSelect={setSelectedZoneId} onHover={(l, z) => setHoveredRoom(l ? { label: l, zoneId: z } : null)} />
 
             {/* --- GEDUNG UTAMA LT. 1 --- */}
-            <RoomBox x={100} y={198} w={212} h={50} label="R. LAB 2" stripeColor={FLOOR_COLORS.f1} zoneId="gedung-utama-12" {...gu12} onSelect={setSelectedZoneId} />
-            <RoomBox x={316} y={198} w={212} h={50} label="R. RAPAT" stripeColor={FLOOR_COLORS.f1} zoneId="gedung-utama-12" {...gu12} onSelect={setSelectedZoneId} />
-            <RoomBox x={606} y={198} w={224} h={50} label="R. WAREK" stripeColor={FLOOR_COLORS.f1} zoneId="gedung-utama-12" {...gu12} onSelect={setSelectedZoneId} />
-            <RoomBox x={834} y={198} w={224} h={50} label="R. REKTOR" stripeColor={FLOOR_COLORS.f1} zoneId="gedung-utama-12" {...gu12} onSelect={setSelectedZoneId} />
+            <RoomBox x={100} y={198} w={212} h={50} label="R. LAB 2" stripeColor={FLOOR_COLORS.f1} zoneId="gedung-utama-12" {...gu12} dimmed={floorFilter !== 'all' && floorFilter !== 'f1'} onSelect={setSelectedZoneId} onHover={(l, z) => setHoveredRoom(l ? { label: l, zoneId: z } : null)} />
+            <RoomBox x={316} y={198} w={212} h={50} label="R. RAPAT" stripeColor={FLOOR_COLORS.f1} zoneId="gedung-utama-12" {...gu12} dimmed={floorFilter !== 'all' && floorFilter !== 'f1'} onSelect={setSelectedZoneId} onHover={(l, z) => setHoveredRoom(l ? { label: l, zoneId: z } : null)} />
+            <RoomBox x={606} y={198} w={224} h={50} label="R. WAREK" stripeColor={FLOOR_COLORS.f1} zoneId="gedung-utama-12" {...gu12} dimmed={floorFilter !== 'all' && floorFilter !== 'f1'} onSelect={setSelectedZoneId} onHover={(l, z) => setHoveredRoom(l ? { label: l, zoneId: z } : null)} />
+            <RoomBox x={834} y={198} w={224} h={50} label="R. REKTOR" stripeColor={FLOOR_COLORS.f1} zoneId="gedung-utama-12" {...gu12} dimmed={floorFilter !== 'all' && floorFilter !== 'f1'} onSelect={setSelectedZoneId} onHover={(l, z) => setHoveredRoom(l ? { label: l, zoneId: z } : null)} />
 
             {/* Toilet / WC under R. REKTOR */}
-            <RoomBox x={888} y={254} w={170} h={32} label="TOILET / WC" stripeColor={FLOOR_COLORS.wc} zoneId="gedung-utama-12" {...gu12} fontSize={12} onSelect={setSelectedZoneId} />
+            <RoomBox x={888} y={254} w={170} h={32} label="TOILET / WC" stripeColor={FLOOR_COLORS.wc} zoneId="gedung-utama-12" {...gu12} fontSize={12} dimmed={floorFilter !== 'all' && floorFilter !== 'wc'} onSelect={setSelectedZoneId} onHover={(l, z) => setHoveredRoom(l ? { label: l, zoneId: z } : null)} />
 
             {/* --- AREA TENGAH: PARKIR, AULA & MUSHOLA --- */}
             <g onClick={() => setSelectedZoneId('area-tengah')} style={{ cursor: 'pointer' }}>
@@ -397,13 +454,13 @@ export function CampusMapView({
             </g>
 
             {/* --- SAYAP TIMUR (UKM, Server, Sarpras, Koperasi, WC) --- */}
-            <RoomBox x={864} y={296} w={194} h={28} label="R. UKM & BEM" zoneId="sayap-timur" {...tmr} fontSize={12} onSelect={setSelectedZoneId} />
-            <RoomBox x={864} y={326} w={194} h={28} label="SERVER" zoneId="sayap-timur" {...tmr} fontSize={12} onSelect={setSelectedZoneId} />
-            <RoomBox x={864} y={356} w={194} h={26} label="TOILET / WC" stripeColor={FLOOR_COLORS.wc} zoneId="sayap-timur" {...tmr} fontSize={11} onSelect={setSelectedZoneId} />
-            <RoomBox x={864} y={384} w={194} h={28} label="R. SARPRAS" zoneId="sayap-timur" {...tmr} fontSize={12} onSelect={setSelectedZoneId} />
-            <RoomBox x={864} y={414} w={194} h={26} label="KOPERASI" zoneId="sayap-timur" {...tmr} fontSize={12} onSelect={setSelectedZoneId} />
-            <RoomBox x={864} y={442} w={194} h={26} label="GUDANG KOPERASI" zoneId="sayap-timur" {...tmr} fontSize={11} onSelect={setSelectedZoneId} />
-            <RoomBox x={864} y={470} w={194} h={26} label="TOILET / WC" stripeColor={FLOOR_COLORS.wc} zoneId="sayap-timur" {...tmr} fontSize={11} onSelect={setSelectedZoneId} />
+            <RoomBox x={864} y={296} w={194} h={28} label="R. UKM & BEM" zoneId="sayap-timur" {...tmr} fontSize={12} dimmed={floorFilter !== 'all'} onSelect={setSelectedZoneId} onHover={(l, z) => setHoveredRoom(l ? { label: l, zoneId: z } : null)} />
+            <RoomBox x={864} y={326} w={194} h={28} label="SERVER" zoneId="sayap-timur" {...tmr} fontSize={12} dimmed={floorFilter !== 'all'} onSelect={setSelectedZoneId} onHover={(l, z) => setHoveredRoom(l ? { label: l, zoneId: z } : null)} />
+            <RoomBox x={864} y={356} w={194} h={26} label="TOILET / WC" stripeColor={FLOOR_COLORS.wc} zoneId="sayap-timur" {...tmr} fontSize={11} dimmed={floorFilter !== 'all' && floorFilter !== 'wc'} onSelect={setSelectedZoneId} onHover={(l, z) => setHoveredRoom(l ? { label: l, zoneId: z } : null)} />
+            <RoomBox x={864} y={384} w={194} h={28} label="R. SARPRAS" zoneId="sayap-timur" {...tmr} fontSize={12} dimmed={floorFilter !== 'all'} onSelect={setSelectedZoneId} onHover={(l, z) => setHoveredRoom(l ? { label: l, zoneId: z } : null)} />
+            <RoomBox x={864} y={414} w={194} h={26} label="KOPERASI" zoneId="sayap-timur" {...tmr} fontSize={12} dimmed={floorFilter !== 'all'} onSelect={setSelectedZoneId} onHover={(l, z) => setHoveredRoom(l ? { label: l, zoneId: z } : null)} />
+            <RoomBox x={864} y={442} w={194} h={26} label="GUDANG KOPERASI" zoneId="sayap-timur" {...tmr} fontSize={11} dimmed={floorFilter !== 'all'} onSelect={setSelectedZoneId} onHover={(l, z) => setHoveredRoom(l ? { label: l, zoneId: z } : null)} />
+            <RoomBox x={864} y={470} w={194} h={26} label="TOILET / WC" stripeColor={FLOOR_COLORS.wc} zoneId="sayap-timur" {...tmr} fontSize={11} dimmed={floorFilter !== 'all' && floorFilter !== 'wc'} onSelect={setSelectedZoneId} onHover={(l, z) => setHoveredRoom(l ? { label: l, zoneId: z } : null)} />
 
             {/* --- FLOOR LEGEND (Bottom-Left) --- */}
             <rect
